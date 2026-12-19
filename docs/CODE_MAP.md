@@ -18,7 +18,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | Frame loop, game over, when undo is allowed | `src/run/gamerun.ts` |
 | Canvas mouse and touch input | `src/run/runinput.ts` |
 | Toolbar actions / toolbar elements | `src/run/toolbarbindings.ts` / `src/presentation/uinodes.ts` |
-| When a run is saved | `src/run/runpersistence.ts` |
+| When a run is saved | `save()` in `src/run/gamerun.ts`; hiding the page is in `src/run/pagevisibility.ts` |
 | Save format and old saves | `src/persistence/sessionsnapshot.ts`, `src/core/modes/modeid.ts` |
 | High scores | `src/persistence/highscores.ts`, recorded by `src/run/endofrunfinalizer.ts` |
 | Starting, resuming and switching runs | `src/bootstrap/blocks-4-gina.ts` |
@@ -35,7 +35,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 3. A click selects a cluster and calls the mode's `onPop()`, which calls `GameState.doPop()`. Score changes at once; the blocks leave the board on the next tick, in `updateBlocks()`.
 4. Each tick applies a pending pop, draws if `blocksDirty`, calls the mode's `onTick()`, then checks its `isOver()`. Sliding blocks run in a separate `animate()` loop.
 5. The phase goes `playing`, `ending`, `ended` and never back. On `ended`, `EndOfRunFinalizer` records the score, clears the save and shows the summary.
-6. Going home saves an unfinished run, then calls `dispose()`.
+6. Going home saves an unfinished run, or records one that is already over, then calls `dispose()`. Hiding the page does the same without disposing, and pauses the clock until it is visible again.
 
 ## Easy to Break
 

@@ -36,6 +36,8 @@ interface ModeBehavior {
   onTick: () => void
   /** Runs every frame once the run is over. Returns true to hold back the summary. */
   onEnding: () => boolean
+  /** The player is leaving a run that is over. Completes at once anything onEnding was still playing out. */
+  finishEnding: () => void
   /** True while the last move is still playing out, which blocks undo. */
   isMidTurn: () => boolean
 }

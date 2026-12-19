@@ -182,6 +182,14 @@ class GameState {
     this.clock.setElapsedMs(Math.floor(seconds) * 1000);
   }
 
+  pauseClock (): void {
+    this.clock.pause();
+  }
+
+  resumeClock (): void {
+    this.clock.resume();
+  }
+
   addScore (points: number): void {
     this.score += Math.max(0, Math.floor(points));
   }

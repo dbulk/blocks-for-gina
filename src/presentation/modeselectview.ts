@@ -131,7 +131,7 @@ class ModeSelectView {
     <section class="start-overlay-meta-card">
       <h2>Source</h2>
       <p>Blocks4Gina by Dave Bulkin</p>
-      <p>Released under <a href="./LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p>
+      <p>Released under <a href="https://github.com/dbulk/blocks-for-gina/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p>
       <p><a href="https://dave.bulkin.net" target="_blank" rel="noopener noreferrer">dave.bulkin.net</a></p>
       <p><a href="https://github.com/dbulk/blocks-for-gina" target="_blank" rel="noopener noreferrer">github.com/dbulk/blocks-for-gina</a></p>
     </section>

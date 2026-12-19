@@ -14,7 +14,7 @@ import type Renderer from '@/rendering/renderer';
 import EndOfRunFinalizer from '@/run/endofrunfinalizer';
 import GameLoopManager from '@/run/gameloopmanager';
 import attachRunInput from '@/run/runinput';
-import RunPersistence from '@/run/runpersistence';
+import watchPageVisibility from '@/run/pagevisibility';
 import attachToolbar, { applyAudioPreferences } from '@/run/toolbarbindings';
 
 const OFFSET_STEPS_PER_MS = 0.15;
@@ -45,7 +45,7 @@ class GameRun {
   private readonly audioController: AudioController;
   private readonly eventBus: GameEventBus;
   private readonly gameLoopManager: GameLoopManager;
-  private readonly persistence: RunPersistence;
+  private readonly sessionStorage: SessionStorage;
   private readonly endOfRunFinalizer: EndOfRunFinalizer;
   private readonly scoreBoard: ScoreBoard;
   private readonly mode: GameMode;
@@ -79,12 +79,7 @@ class GameRun {
       setup: runContext.setup,
       reportAutoPop: (clusterSize) => { this.emitBlocksPopped(clusterSize); }
     });
-    this.persistence = new RunPersistence({
-      sessionStorage,
-      runContext,
-      gameState,
-      isOver: () => this.phase !== 'playing' || this.isOver()
-    });
+    this.sessionStorage = sessionStorage;
     this.endOfRunFinalizer = new EndOfRunFinalizer({
       eventBus: this.eventBus,
       highScores: dependencies.highScores ?? new LocalHighScores(),
@@ -109,7 +104,14 @@ class GameRun {
       signal
     });
     page.addPlayAgainClickListener(goHome, signal);
-    this.persistence.saveOnHide(signal);
+    watchPageVisibility({
+      onHide: () => {
+        gameState.pauseClock();
+        this.save();
+      },
+      onShow: () => { gameState.resumeClock(); },
+      signal
+    });
     applyAudioPreferences(this.audioController, prefs);
     this.gameLoopManager.start(() => { this.tick(); });
   }
@@ -121,8 +123,16 @@ class GameRun {
     this.audioController.pauseMusic();
   }
 
+  /** Stores an unfinished run. One that is already over is recorded instead, without waiting for its ending to play out. */
   save (): void {
-    this.persistence.save();
+    const { gameState, runContext } = this;
+    gameState.updateBlocks();
+    if (this.phase === 'playing' && !this.isOver()) {
+      this.sessionStorage.save(gameState.serialize(), { ...runContext.setup, modeId: runContext.modeId });
+    } else if (this.phase !== 'ended') {
+      this.behavior.finishEnding();
+      this.finalize();
+    }
   }
 
   private start (savedState?: GameStateSnapshot): void {
@@ -255,14 +265,19 @@ class GameRun {
     }
 
     if (this.phase === 'ending' && !holdSummary) {
-      this.endOfRunFinalizer.finalize({
-        modeId,
-        runContext: this.runContext,
-        gameState,
-        clockText: formatDuration(gameState.getPlayedDurationSeconds())
-      });
-      this.phase = 'ended';
+      this.finalize();
     }
+  }
+
+  private finalize (): void {
+    const { gameState, runContext } = this;
+    this.phase = 'ended';
+    this.endOfRunFinalizer.finalize({
+      modeId: runContext.modeId,
+      runContext,
+      gameState,
+      clockText: formatDuration(gameState.getPlayedDurationSeconds())
+    });
   }
 
   private animate (startTime: number): void {
@@ -294,9 +309,7 @@ class GameRun {
   }
 
   private returnToModeSelect (): void {
-    if (this.phase !== 'ended') {
-      this.save();
-    }
+    this.save();
     this.dispose();
     this.page.setSessionUIState('modeSelect');
   }

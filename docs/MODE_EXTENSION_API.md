@@ -30,6 +30,7 @@ Extend `DefaultBehavior` when a mode does more than pop blocks. A new instance i
 - `onPop()`: the player clicked the current selection. Return the number of blocks popped.
 - `onTick()`: every frame while playing, before the end rule is checked.
 - `onEnding()`: every frame once the run is over. Return `true` to hold back the summary.
+- `finishEnding()`: the player is leaving a run that is over. Complete at once anything `onEnding()` was still playing out, such as a bonus.
 - `isMidTurn()`: return `true` while the last move is still playing out. Undo waits until it is done.
 
 Call `context.reportAutoPop(size)` when the mode pops blocks by itself, and pass `recordUndo: false` so undo reverses the whole turn.

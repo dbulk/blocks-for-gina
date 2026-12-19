@@ -1,6 +1,6 @@
 {
   "name": "blocks-for-gina",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "vite",
-    "deploy:site": "npm run build && node ./scripts/deploy-site.mjs"
+    "start": "vite"
   },
   "keywords": [],
   "author": "",

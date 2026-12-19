@@ -28,6 +28,13 @@ class TimedBehavior extends DefaultBehavior {
     gameState.setPlayedDurationSeconds(fromSeconds + Math.ceil((TIMED_MODE_DURATION_SECONDS - fromSeconds) * progress));
     return progress < 1;
   }
+
+  finishEnding (): void {
+    // awards the bonus unless the countdown already has
+    if (this.onEnding()) {
+      this.gameState.setPlayedDurationSeconds(TIMED_MODE_DURATION_SECONDS);
+    }
+  }
 }
 
 const timed = defineMode({
