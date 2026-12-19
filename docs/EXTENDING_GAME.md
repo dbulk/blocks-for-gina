@@ -21,8 +21,8 @@ Quick flow:
 ## Add New Settings
 
 1. Player preferences go in `UserPreferences`; board options go in `RunSetup`.
-2. Add control in presentation UI nodes.
-3. Keep mapping logic narrow so settings internals stay decoupled from UI details.
+2. Add the control in `src/presentation/uinodes.ts` and connect it in `src/run/toolbarbindings.ts`, or in `sandboxsetupview.ts` for board options.
+3. Show the saved value at startup in `src/presentation/preferencespresenter.ts`.
 4. Validate with typecheck + tests + manual new game flow.
 
 ## Regression Checklist
