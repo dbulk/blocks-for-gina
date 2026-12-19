@@ -8,7 +8,7 @@ interface TestPayload {
 }
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
-  const state = new GameState(() => {});
+  const state = new GameState();
   const payload: TestPayload = {
     griddata,
     score,
@@ -20,8 +20,8 @@ const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number 
 
 describe('GameState', () => {
   it('initializes with expected block count', () => {
-    const state = new GameState(() => {});
-    state.initializeGrid(6, 4, 3, 0);
+    const state = new GameState();
+    state.reset({ numRows: 6, numColumns: 4, numBlockTypes: 3, clusterStrength: 0 });
     expect(state.getNumBlocksRemaining()).toBe(24);
     expect(state.getScore()).toBe(0);
   });
@@ -66,7 +66,7 @@ describe('GameState', () => {
     expect(state.getPopListScore()).toBe(state.computeScore(2));
   });
 
-  it('clears preview and pending pop state when a new grid is initialized', () => {
+  it('clears preview and pending pop state on reset', () => {
     const state = makeStateFromGrid([
       [1, 2, 3],
       [1, 4, 5],
@@ -78,7 +78,7 @@ describe('GameState', () => {
 
     expect(state.getNumBlocksToPop()).toBe(2);
 
-    state.initializeGrid(3, 3, 3, 0);
+    state.reset({ numRows: 3, numColumns: 3, numBlockTypes: 3, clusterStrength: 0 });
 
     expect(state.getNumBlocksToPop()).toBe(0);
     expect(state.animating).toBe(false);
@@ -86,8 +86,7 @@ describe('GameState', () => {
   });
 
   it('applies pop, updates score, and supports undo', () => {
-    let soundCalls = 0;
-    const state = new GameState(() => { soundCalls++; });
+    const state = new GameState();
     state.deserialize({
       griddata: [
         [1, 2, 3],
@@ -100,7 +99,6 @@ describe('GameState', () => {
 
     state.updateSelection({ row: 0, col: 0 });
     state.doPop();
-    expect(soundCalls).toBe(1);
     expect(state.getScore()).toBe(state.computeScore(2));
 
     state.updateBlocks();
@@ -179,10 +177,9 @@ describe('GameState', () => {
     expect(state.hasRedo()).toBe(false);
   });
 
-  it('does not pop or play sound when selection is invalid', () => {
-    let soundCalls = 0;
-    const stateWithSound = new GameState(() => { soundCalls++; });
-    stateWithSound.deserialize({
+  it('does not pop when selection is invalid', () => {
+    const state = new GameState();
+    state.deserialize({
       griddata: [
         [1, 2, 3],
         [4, 5, 6],
@@ -192,13 +189,11 @@ describe('GameState', () => {
       serializedGameDuration: 0
     });
 
-    stateWithSound.updateSelection({ row: 0, col: 0 });
-    expect(stateWithSound.getNumBlocksToPop()).toBe(0);
-    stateWithSound.doPop();
-
-    expect(soundCalls).toBe(0);
-    expect(stateWithSound.getScore()).toBe(0);
-    expect(stateWithSound.hasUndo()).toBe(false);
+    state.updateSelection({ row: 0, col: 0 });
+    expect(state.getNumBlocksToPop()).toBe(0);
+    expect(state.doPop()).toBe(0);
+    expect(state.getScore()).toBe(0);
+    expect(state.hasUndo()).toBe(false);
   });
 
   it('serializes and deserializes grid + score correctly', () => {
@@ -209,7 +204,7 @@ describe('GameState', () => {
     ], 123);
 
     const payload = state.serialize();
-    const restored = new GameState(() => {});
+    const restored = new GameState();
     restored.deserialize(payload);
 
     expect(restored.serialize().griddata).toEqual(payload.griddata);

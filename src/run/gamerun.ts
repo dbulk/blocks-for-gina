@@ -37,7 +37,7 @@ interface GameRunDependencies {
 
 /** One play-through, from the first board to the summary. Starts on construction; call dispose() when done. */
 class GameRun {
-  readonly gameState = new GameState(() => {});
+  readonly gameState = new GameState();
   private readonly renderer: Renderer;
   private readonly runContext: RunContext;
   private readonly prefs: UserPreferences;
@@ -127,12 +127,12 @@ class GameRun {
     page.setSessionUIState('inGame');
     this.renderer.setRun(gameState, setup);
     gameState.setGravityDirection(this.mode.gravity);
-    this.resetGameState();
+    gameState.reset(setup);
     if (savedState !== undefined) {
       gameState.deserialize(savedState);
     }
     if (!gameState.hasMoreMoves()) {
-      this.resetGameState();
+      gameState.reset(setup);
     }
     this.behavior.onStart(savedState !== undefined);
 
@@ -150,16 +150,6 @@ class GameRun {
       runContext
     });
     this.eventBus.emit('modeRulesApplied', { type: 'modeRulesApplied', modeId, runContext });
-  }
-
-  private resetGameState (): void {
-    const { setup } = this.runContext;
-    this.gameState.initializeGrid(setup.numRows, setup.numColumns, setup.numBlockTypes, setup.clusterStrength);
-    this.gameState.resetClock();
-    this.gameState.resetScore();
-    this.gameState.resetRoundStats();
-    this.gameState.resetModeRuntimeStats();
-    this.gameState.resetUndo();
   }
 
   private isOver (): boolean {

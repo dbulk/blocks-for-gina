@@ -5,124 +5,82 @@ import {
   recordCascadeWave,
   recordPrecisionExactHit,
   recordPrecisionMiss,
-  resetModeRuntimeState,
   setPrecisionTargetSize,
   startCascadeTurn,
   type ModeRuntimeState
 } from '@/core/gamemoderuntime';
 
-interface item {
-  id: number | null
-  xoffset: number
-  yoffset: number
-}
-interface coordinate {
-  row: number
-  col: number
-}
+import Board, { findClusterAt, findClusters, type Coordinate, type GravityDirection, type GridData, type Offset } from '@/core/board';
+import RunClock from '@/core/runclock';
+import UndoHistory from '@/core/undohistory';
+import type { RunSetup } from '@/events/events';
+
+/** The stored form of a run in progress. Field names are part of the saved session format. */
 interface GameStateSnapshot extends Partial<ModeRuntimeState> {
-  griddata: Array<Array<(number | null)>>
+  griddata: GridData
   score: number
   serializedGameDuration: number
   totalMoves?: number
   largestCluster?: number
   blocksPopped?: number
 }
-interface xy {
-  x: number
-  y: number
+
+interface PopOptions {
+  countMove?: boolean
+  scoreMultiplier?: number
 }
 
-interface time {
-  hours: number
-  minutes: number
-  seconds: number
-}
+const NOWHERE: Coordinate = { row: -1, col: -1 };
 
-type GravityDirection = 'down' | 'up';
+const isEqual = (a: Coordinate, b: Coordinate): boolean => a.row === b.row && a.col === b.col;
 
-const isEqual = (a: coordinate, b: coordinate): boolean =>
-  a.row === b.row && a.col === b.col;
-
+/** Everything about a run in progress: board, selection, score, stats, clock, undo and mode counters. */
 class GameState {
-  private grid: item[][] = [];
-  popList: coordinate[] = [];
-  private pendingPopList: coordinate[] = [];
+  popList: Coordinate[] = [];
   blocksDirty = true;
-  animating = false;
+  private readonly board = new Board();
+  private readonly clock = new RunClock();
+  private readonly history = new UndoHistory<GameStateSnapshot>();
+  private modeRuntime: ModeRuntimeState = createModeRuntimeState();
   private score: number = 0;
   private totalMoves: number = 0;
   private largestCluster: number = 0;
   private blocksPopped: number = 0;
-  private gameStartTime: number = 0;
-  private serializedGameDuration: number = 0;
-  private numBlocksInColumn: number[] = [];
-  private hasMoreMovesCache: boolean = false;
-  private availableMovesCache: number = 0;
-  private hasMoreMovesDirty: boolean = true;
-  private needsPop: boolean = false;
-  private modeRuntime: ModeRuntimeState = createModeRuntimeState();
-  private gravityDirection: GravityDirection = 'down';
+  private selection: Coordinate = NOWHERE;
+  private pendingPopList: Coordinate[] = [];
+  private clustersCache: Coordinate[][] | null = null;
 
-  private numRows: number = 0;
-  private numColumns: number = 0;
-  private selectionCache: coordinate = { row: -1, col: -1 };
-  private readonly soundEffectCallback: () => void;
-  private undostack: GameStateSnapshot[] = [];
-  private redostack: GameStateSnapshot[] = [];
-
-  constructor (soundEffectCallback: () => void) { this.soundEffectCallback = soundEffectCallback; }
-
-  private shouldRunInvariantChecks (): boolean {
-    const host = globalThis.location?.hostname;
-    return host === 'localhost' || host === '127.0.0.1' || host === '';
+  get animating (): boolean {
+    return this.board.animating;
   }
 
-  private assertInvariants (context: string): void {
-    if (!this.shouldRunInvariantChecks()) {
-      return;
-    }
+  set animating (value: boolean) {
+    this.board.animating = value;
+  }
 
-    if (this.numBlocksInColumn.length !== this.numColumns) {
-      throw new Error(`Invariant failed (${context}): column count mismatch`);
-    }
+  /** Starts over on a fresh random board. */
+  reset (setup: Readonly<RunSetup>): void {
+    this.board.generate(setup.numRows, setup.numColumns, setup.numBlockTypes, setup.clusterStrength);
+    this.handleBoardReplaced();
+    this.clock.setElapsedMs(0);
+    this.history.clear();
+    this.modeRuntime = createModeRuntimeState();
+    this.score = 0;
+    this.totalMoves = 0;
+    this.largestCluster = 0;
+    this.blocksPopped = 0;
+  }
 
-    let seenEmptyColumn = false;
+  setGravityDirection (direction: GravityDirection): void {
+    this.board.setGravityDirection(direction);
+  }
 
-    for (let col = 0; col < this.numColumns; col++) {
-      let blockCount = 0;
-      let seenGapInGravityDirection = false;
+  getBlockID (coord: Coordinate): number | null {
+    return this.board.getBlockID(coord);
+  }
 
-      const startRow = this.gravityDirection === 'down' ? this.numRows - 1 : 0;
-      const endRow = this.gravityDirection === 'down' ? -1 : this.numRows;
-      const step = this.gravityDirection === 'down' ? -1 : 1;
-
-      for (let row = startRow; row !== endRow; row += step) {
-        const block = this.grid[row][col];
-        if (block.id === null) {
-          seenGapInGravityDirection = true;
-        } else {
-          blockCount++;
-          if (seenGapInGravityDirection) {
-            throw new Error(`Invariant failed (${context}): floating block at row ${row}, col ${col}`);
-          }
-        }
-
-        if (block.xoffset < 0) {
-          throw new Error(`Invariant failed (${context}): negative x-offset at row ${row}, col ${col}`);
-        }
-      }
-
-      if (blockCount !== this.numBlocksInColumn[col]) {
-        throw new Error(`Invariant failed (${context}): column ${col} block count mismatch`);
-      }
-
-      if (blockCount === 0) {
-        seenEmptyColumn = true;
-      } else if (seenEmptyColumn) {
-        throw new Error(`Invariant failed (${context}): non-empty column appears right of empty column at col ${col}`);
-      }
-    }
+  getBlockOffset (coord: Coordinate): Offset {
+    return this.board.getBlockOffset(coord);
   }
 
   getScore (): number {
@@ -134,7 +92,7 @@ class GameState {
   }
 
   getNumBlocksRemaining (): number {
-    return this.numBlocksInColumn.reduce((a, v) => a + v, 0);
+    return this.board.countBlocks();
   }
 
   getNumBlocksToPop (): number {
@@ -154,16 +112,15 @@ class GameState {
   }
 
   getAvailableMoves (): number {
-    this.refreshMoveAvailabilityCache();
-    return this.availableMovesCache;
+    return this.getClusters().length;
+  }
+
+  hasMoreMoves (): boolean {
+    return this.getAvailableMoves() > 0;
   }
 
   getAvailableClusterSizes (): number[] {
-    const clusters = this.collectRemovableClusters();
-    const sizes = new Set<number>();
-    for (const cluster of clusters) {
-      sizes.add(cluster.length);
-    }
+    const sizes = new Set(this.getClusters().map((cluster) => cluster.length));
     return Array.from(sizes).sort((a, b) => a - b);
   }
 
@@ -191,34 +148,6 @@ class GameState {
     return this.modeRuntime.precisionStreak;
   }
 
-  resetScore (): void {
-    this.score = 0;
-  }
-
-  resetRoundStats (): void {
-    this.totalMoves = 0;
-    this.largestCluster = 0;
-    this.blocksPopped = 0;
-  }
-
-  resetClock (): void {
-    this.gameStartTime = performance.now();
-    this.serializedGameDuration = 0;
-  }
-
-  resetUndo (): void {
-    this.undostack = [];
-    this.redostack = [];
-  }
-
-  resetModeRuntimeStats (): void {
-    this.modeRuntime = resetModeRuntimeState();
-  }
-
-  setGravityDirection (direction: GravityDirection): void {
-    this.gravityDirection = direction;
-  }
-
   startCascadeTurn (): void {
     this.modeRuntime = startCascadeTurn(this.modeRuntime);
   }
@@ -243,440 +172,116 @@ class GameState {
     this.modeRuntime = recordPrecisionExactHit(this.modeRuntime);
   }
 
-  hasUndo (): boolean {
-    return this.undostack.length > 0;
-  }
-
-  hasRedo (): boolean {
-    return this.redostack.length > 0;
-  }
-
-  getPlayedDuration (): time {
-    const duration = performance.now() - this.gameStartTime + this.serializedGameDuration;
-    const seconds = Math.floor((duration / 1000) % 60);
-    const minutes = Math.floor((duration / (1000 * 60)) % 60);
-    const hours = Math.floor((duration / (1000 * 60 * 60)));
-
-    return { hours, minutes, seconds };
-  }
-
   getPlayedDurationSeconds (): number {
-    const t = this.getPlayedDuration();
-    return t.hours * 3600 + t.minutes * 60 + t.seconds;
+    return this.clock.getElapsedSeconds();
   }
 
   setPlayedDurationSeconds (seconds: number): void {
-    const clampedSeconds = Math.max(0, Math.floor(seconds));
-    this.serializedGameDuration = clampedSeconds * 1000;
-    this.gameStartTime = performance.now();
+    this.clock.setElapsedMs(Math.floor(seconds) * 1000);
   }
 
   addScore (points: number): void {
     this.score += Math.max(0, Math.floor(points));
   }
 
-  initializeGrid (numRows: number, numColumns: number, numBlockTypes: number, clusterStrength: number): void {
-    this.numRows = numRows;
-    this.numColumns = numColumns;
-    this.popList = [];
-    this.pendingPopList = [];
-    this.selectionCache = { row: -1, col: -1 };
-    this.needsPop = false;
-    this.animating = false;
-
-    this.grid = [];
-    for (let row = 0; row < this.numRows; row++) {
-      this.grid[row] = Array(this.numColumns);
-      for (let col = 0; col < this.numColumns; col++) {
-        this.grid[row][col] = { xoffset: 0, yoffset: 0, id: Math.floor(Math.random() * numBlockTypes) };
-        if ((row > 0 || col > 0) && Math.random() < clusterStrength) {
-          const neighbors = [];
-          if (row > 0) neighbors.push({ row: row - 1, col });
-          if (col > 0) neighbors.push({ row, col: col - 1 });
-          if (row > 0 && col > 0) { neighbors.push({ row: row - 1, col: col - 1 }); }
-          const src = neighbors[Math.floor(Math.random() * neighbors.length)];
-          this.grid[row][col].id = this.grid[src.row][src.col].id;
-        }
-      }
-    }
-    this.numBlocksInColumn = new Array(this.numColumns).fill(this.numRows);
-    this.blocksDirty = true;
-    this.hasMoreMovesDirty = true;
-    this.resetModeRuntimeStats();
-    this.assertInvariants('initializeGrid');
-  }
-
-  getBlockID (c: coordinate): number | null {
-    return this.grid[c.row][c.col].id;
-  }
-
-  getBlockOffset (c: coordinate): xy {
-    const item = this.grid[c.row][c.col];
-    return { x: item.xoffset, y: item.yoffset };
-  }
-
-  updateSelection (target: coordinate): void {
-    if (!this.isLocationInGrid(target)) {
-      target = { row: -1, col: -1 };
+  updateSelection (target: Coordinate): void {
+    const next = this.board.contains(target) ? target : NOWHERE;
+    if (isEqual(next, NOWHERE)) {
       this.popList = [];
-    } else if (!isEqual(target, this.selectionCache)) {
-      const blocks = this.getFloodedCoordinates(target);
-      this.popList = blocks.length > 1 ? blocks : [];
+    } else if (!isEqual(next, this.selection)) {
+      const cluster = findClusterAt(this.board.toGrid(), next);
+      this.popList = cluster.length > 1 ? cluster : [];
     }
-    if (!isEqual(target, this.selectionCache)) {
+    if (!isEqual(next, this.selection)) {
       this.blocksDirty = true;
     }
-    this.selectionCache = target;
+    this.selection = next;
   }
 
   clearSelectionTarget (): void {
-    this.selectionCache = { row: -1, col: -1 };
+    this.selection = NOWHERE;
   }
 
-  hasMoreMoves (): boolean {
-    this.refreshMoveAvailabilityCache();
-    return this.hasMoreMovesCache;
-  }
-
-  private refreshMoveAvailabilityCache (): void {
-    if (!this.hasMoreMovesDirty) {
-      return;
-    }
-
-    this.availableMovesCache = this.computeAvailableMoves();
-    this.hasMoreMovesCache = this.availableMovesCache > 0;
-    this.hasMoreMovesDirty = false;
-  }
-
-  private collectRemovableClusters (): coordinate[][] {
-    if (this.numRows === 0 || this.numColumns === 0) {
-      return [];
-    }
-
-    const visited = new Uint8Array(this.numRows * this.numColumns);
-    const indexFor = (row: number, col: number): number => row * this.numColumns + col;
-    const clusters: coordinate[][] = [];
-
-    for (let row = 0; row < this.numRows; row++) {
-      for (let col = 0; col < this.numColumns; col++) {
-        const startIndex = indexFor(row, col);
-        if (visited[startIndex] === 1) {
-          continue;
-        }
-
-        const id = this.grid[row][col].id;
-        if (id === null) {
-          visited[startIndex] = 1;
-          continue;
-        }
-
-        const stack = [{ row, col }];
-        const cluster: coordinate[] = [];
-        visited[startIndex] = 1;
-
-        while (stack.length > 0) {
-          const current = stack.pop();
-          if (current === undefined) {
-            continue;
-          }
-
-          cluster.push(current);
-
-          const neighbors = [
-            { row: current.row - 1, col: current.col },
-            { row: current.row + 1, col: current.col },
-            { row: current.row, col: current.col - 1 },
-            { row: current.row, col: current.col + 1 }
-          ];
-
-          for (const neighbor of neighbors) {
-            if (!this.isLocationInGrid(neighbor)) {
-              continue;
-            }
-            const neighborIndex = indexFor(neighbor.row, neighbor.col);
-            if (visited[neighborIndex] === 1) {
-              continue;
-            }
-            if (this.grid[neighbor.row][neighbor.col].id !== id) {
-              continue;
-            }
-
-            visited[neighborIndex] = 1;
-            stack.push(neighbor);
-          }
-        }
-
-        if (cluster.length > 1) {
-          clusters.push(cluster);
-        }
-      }
-    }
-
-    return clusters;
-  }
-
-  private computeAvailableMoves (): number {
-    return this.collectRemovableClusters().length;
-  }
-
-  private getFloodedCoordinates (coord: coordinate): coordinate[] {
-    const ret = [];
-    const queue = [coord];
-    const visited = new Set<string>();
-    const target = this.grid[coord.row][coord.col].id;
-
-    while (queue.length > 0) {
-      // check if this item is valid to look at
-      const c = queue.shift(); // shift pops from front
-      if (c === undefined) {
-        continue;
-      }
-      if (!this.isLocationInGrid(c)) {
-        continue;
-      }
-      const key = `${c.row},${c.col}`;
-      if (visited.has(key)) {
-        continue;
-      }
-      visited.add(key);
-      const block = this.grid[c.row][c.col].id;
-      if (block === null || block !== target) {
-        continue;
-      }
-      // this is a hit, add it to ret:
-      ret.push(c);
-      queue.push({ row: c.row + 1, col: c.col });
-      queue.push({ row: c.row - 1, col: c.col });
-      queue.push({ row: c.row, col: c.col + 1 });
-      queue.push({ row: c.row, col: c.col - 1 });
-    }
-
-    return ret;
-  }
-
-  private isLocationInGrid (c: coordinate): boolean {
-    return (
-      c.row >= 0 &&
-      c.row < this.numRows &&
-      c.col >= 0 &&
-      c.col < this.numColumns
-    );
-  }
-
-  doPop (options: { countMove?: boolean, scoreMultiplier?: number } = {}): number {
+  /** Scores the selected cluster. The blocks leave the board on the next updateBlocks(). */
+  doPop (options: PopOptions = {}): number {
     if (this.popList.length === 0) {
       return 0;
     }
 
-    const countMove = options.countMove ?? true;
-    const scoreMultiplier = options.scoreMultiplier ?? 1;
-    this.undostack.push(this.serialize());
-    this.redostack = [];
+    const size = this.popList.length;
+    this.history.record(this.serialize());
     this.pendingPopList = [...this.popList];
-    this.needsPop = true;
-    if (countMove) {
+    if (options.countMove ?? true) {
       this.totalMoves++;
     }
-    this.largestCluster = Math.max(this.largestCluster, this.pendingPopList.length);
-    this.blocksPopped += this.pendingPopList.length;
-    this.score += Math.floor(this.computeScore(this.pendingPopList.length) * scoreMultiplier);
+    this.largestCluster = Math.max(this.largestCluster, size);
+    this.blocksPopped += size;
+    this.score += Math.floor(this.computeScore(size) * (options.scoreMultiplier ?? 1));
     this.blocksDirty = true;
-    this.soundEffectCallback();
-    return this.pendingPopList.length;
+    return size;
   }
 
-  popLargestCluster (options: { countMove?: boolean, scoreMultiplier?: number, minClusterSize?: number } = {}): number {
-    const clusters = this.collectRemovableClusters();
-    const minClusterSize = Math.max(2, options.minClusterSize ?? 2);
-    const eligibleClusters = clusters.filter((cluster) => cluster.length >= minClusterSize);
-
-    if (eligibleClusters.length === 0) {
+  popLargestCluster (options: PopOptions & { minClusterSize?: number } = {}): number {
+    const minClusterSize = options.minClusterSize ?? 2;
+    let largest: Coordinate[] = [];
+    for (const cluster of this.getClusters()) {
+      if (cluster.length >= minClusterSize && cluster.length > largest.length) {
+        largest = cluster;
+      }
+    }
+    if (largest.length === 0) {
       return 0;
     }
 
-    let largest = eligibleClusters[0];
-    for (let i = 1; i < eligibleClusters.length; i++) {
-      if (eligibleClusters[i].length > largest.length) {
-        largest = eligibleClusters[i];
-      }
-    }
-
     this.popList = [...largest];
-    this.blocksDirty = true;
     return this.doPop(options);
   }
 
-  private markBlockNull (coord: coordinate): void {
-    this.grid[coord.row][coord.col].id = null;
-  }
-
-  private removeBlock (coord: coordinate, dropMap: Map<string, number>): void {
-    this.markBlockNull(coord);
-
-    if (this.gravityDirection === 'down') {
-      for (let row = 0; row < coord.row; row++) {
-        const key = `${row},${coord.col}`;
-        const prevValue = dropMap.get(key);
-        dropMap.set(key, prevValue === undefined ? 1 : prevValue + 1);
-      }
-    } else {
-      for (let row = coord.row + 1; row < this.numRows; row++) {
-        const key = `${row},${coord.col}`;
-        const prevValue = dropMap.get(key);
-        dropMap.set(key, prevValue === undefined ? 1 : prevValue + 1);
-      }
-    }
-
-    this.numBlocksInColumn[coord.col]--;
-  }
-
-  private zeroOffsets (): void {
-    for (const row of this.grid) {
-      for (const block of row) {
-        block.xoffset = 0;
-        block.yoffset = 0;
-      }
-    }
-  }
-
-  private applyDrop (dropMap: Map<string, number>): void {
-    if (this.gravityDirection === 'down') {
-      // note: it's important to apply the drop from bottom to top...
-      for (let row = this.grid.length - 2; row >= 0; row--) {
-        for (let col = 0; col < this.grid[0].length; col++) {
-          const key = `${row},${col}`;
-          const val = dropMap.get(key);
-          if (val !== undefined) {
-            const thisBlock = this.grid[row][col];
-            if (thisBlock.id === null) {
-              continue;
-            }
-            const destinationBlock = this.grid[row + val][col];
-            destinationBlock.id = thisBlock.id;
-            destinationBlock.xoffset = thisBlock.xoffset;
-            thisBlock.id = null;
-            thisBlock.xoffset = 0;
-            thisBlock.yoffset = 0;
-            destinationBlock.yoffset = val;
-            this.animating = true;
-          }
-        }
-      }
+  /** Applies a pending pop to the board. */
+  updateBlocks (): void {
+    if (this.pendingPopList.length === 0) {
       return;
     }
 
-    // antigravity settles from top to bottom so lower blocks float upward.
-    for (let row = 1; row < this.grid.length; row++) {
-      for (let col = 0; col < this.grid[0].length; col++) {
-        const key = `${row},${col}`;
-        const val = dropMap.get(key);
-        if (val !== undefined) {
-          const thisBlock = this.grid[row][col];
-          if (thisBlock.id === null) {
-            continue;
-          }
-          const destinationBlock = this.grid[row - val][col];
-          destinationBlock.id = thisBlock.id;
-          destinationBlock.xoffset = thisBlock.xoffset;
-          thisBlock.id = null;
-          thisBlock.xoffset = 0;
-          thisBlock.yoffset = 0;
-          destinationBlock.yoffset = -val;
-          this.animating = true;
-        }
-      }
-    }
-  }
-
-  private applyLeftShift (): void {
-    const leftShift = this.numBlocksInColumn.map((val) => val === 0).map((sum => value => sum += value ? 1 : 0)(0));
-    for (let col = 1; col < this.numColumns; col++) {
-      const mv = leftShift[col - 1];
-      if (mv > 0) {
-        for (let row = 0; row < this.numRows; row++) {
-          const thisBlock = this.grid[row][col];
-          const leftBlock = this.grid[row][col - mv];
-          const id = thisBlock.id;
-          leftBlock.id = thisBlock.id;
-          leftBlock.yoffset = thisBlock.yoffset;
-          leftBlock.xoffset = id === null ? 0 : mv;
-          thisBlock.id = null;
-          thisBlock.xoffset = 0;
-          thisBlock.yoffset = 0;
-          if (id !== null) {
-            this.animating = true;
-          }
-        }
-        this.numBlocksInColumn[col - mv] = this.numBlocksInColumn[col];
-        this.numBlocksInColumn[col] = 0;
-      }
-    }
-  }
-
-  updateBlocks (): void {
-    if (!this.needsPop) return;
-    const dropMap = new Map<string, number>();
-    for (const coord of this.pendingPopList) {
-      this.removeBlock(coord, dropMap);
-    }
+    this.board.remove(this.pendingPopList);
     this.pendingPopList = [];
     this.popList = [];
-    this.zeroOffsets();
-    this.applyDrop(dropMap);
-    this.applyLeftShift();
-    this.hasMoreMovesDirty = true;
-    this.needsPop = false;
-    const cursorLocation = { row: this.selectionCache.row, col: this.selectionCache.col };
-    this.selectionCache = { row: -1, col: -1 };
-    this.updateSelection(cursorLocation);
-    this.assertInvariants('updateBlocks');
+    this.clustersCache = null;
+    // different blocks are under the cursor now, so select again
+    const cursor = this.selection;
+    this.selection = NOWHERE;
+    this.updateSelection(cursor);
   }
 
   refillNullBlocksFromTop (numBlockTypes: number): void {
-    if (numBlockTypes <= 0 || this.numRows === 0 || this.numColumns === 0) {
-      return;
+    if (this.board.refillFromTop(numBlockTypes)) {
+      this.clustersCache = null;
+      this.blocksDirty = true;
     }
+  }
 
-    let addedAny = false;
-    for (let row = 0; row < this.numRows; row++) {
-      for (let col = 0; col < this.numColumns; col++) {
-        const block = this.grid[row][col];
-        if (block.id !== null) {
-          continue;
-        }
+  decrementOffsets (amount: number): boolean {
+    return this.board.decrementOffsets(amount);
+  }
 
-        block.id = Math.floor(Math.random() * numBlockTypes);
-        block.xoffset = 0;
-        block.yoffset = row + 1;
-        addedAny = true;
-      }
-    }
+  hasUndo (): boolean {
+    return this.history.canUndo;
+  }
 
-    if (!addedAny) {
-      return;
-    }
-
-    this.numBlocksInColumn = new Array(this.numColumns).fill(this.numRows);
-    this.blocksDirty = true;
-    this.hasMoreMovesDirty = true;
-    this.animating = true;
-    this.assertInvariants('refillNullBlocksFromTop');
+  hasRedo (): boolean {
+    return this.history.canRedo;
   }
 
   undo (): void {
-    const state = this.undostack.pop();
+    const state = this.history.undo(this.serialize());
     if (state !== undefined) {
-      this.redostack.push(this.serialize());
-      this.resetClock();
       this.deserialize(state);
     }
   }
 
   redo (): void {
-    const state = this.redostack.pop();
+    const state = this.history.redo(this.serialize());
     if (state !== undefined) {
-      this.undostack.push(this.serialize());
-      this.resetClock();
       this.deserialize(state);
     }
   }
@@ -685,29 +290,11 @@ class GameState {
     return 5 * (n ** 2 + (n > 15 ? 2 * n ** 2 : 0) + (n > 30 ? 2 * n ** 2 : 0));
   }
 
-  decrementOffsets (amount: number): boolean {
-    let hasOffset = false;
-    for (const row of this.grid) {
-      for (const block of row) {
-        block.xoffset = Math.max(block.xoffset - amount, 0);
-        if (block.yoffset > 0) {
-          block.yoffset = Math.max(block.yoffset - amount, 0);
-        } else if (block.yoffset < 0) {
-          block.yoffset = Math.min(block.yoffset + amount, 0);
-        }
-        if (block.xoffset !== 0 || block.yoffset !== 0) {
-          hasOffset = true;
-        }
-      }
-    }
-    return hasOffset;
-  }
-
   serialize (): GameStateSnapshot {
     return {
-      griddata: this.grid.map((x) => x.map((y) => y.id)),
+      griddata: this.board.toGrid(),
       score: this.score,
-      serializedGameDuration: this.serializedGameDuration + performance.now() - this.gameStartTime,
+      serializedGameDuration: this.clock.getElapsedMs(),
       totalMoves: this.totalMoves,
       largestCluster: this.largestCluster,
       blocksPopped: this.blocksPopped,
@@ -716,26 +303,27 @@ class GameState {
   }
 
   deserialize (payload: GameStateSnapshot): void {
-    const data = payload.griddata;
-    this.initializeGrid(data.length, data[0].length, 1, 0);
-
-    this.numBlocksInColumn = new Array(this.numColumns).fill(0);
-    for (let row = 0; row < data.length; row++) {
-      for (let col = 0; col < data[row].length; col++) {
-        this.grid[row][col].id = data[row][col];
-        this.numBlocksInColumn[col] += data[row][col] !== null ? 1 : 0;
-      }
-    }
-
-    this.score = payload.score;
-    this.totalMoves = 'totalMoves' in payload ? payload.totalMoves ?? 0 : 0;
-    this.largestCluster = 'largestCluster' in payload ? payload.largestCluster ?? 0 : 0;
-    this.blocksPopped = 'blocksPopped' in payload ? payload.blocksPopped ?? 0 : 0;
+    this.board.load(payload.griddata);
+    this.handleBoardReplaced();
+    this.clock.setElapsedMs(payload.serializedGameDuration ?? 0);
     this.modeRuntime = readModeRuntimeState(payload);
+    this.score = payload.score;
+    this.totalMoves = payload.totalMoves ?? 0;
+    this.largestCluster = payload.largestCluster ?? 0;
+    this.blocksPopped = payload.blocksPopped ?? 0;
+  }
+
+  private handleBoardReplaced (): void {
+    this.popList = [];
+    this.pendingPopList = [];
+    this.selection = NOWHERE;
+    this.clustersCache = null;
     this.blocksDirty = true;
-    this.hasMoreMovesDirty = true;
-    this.serializedGameDuration = 'serializedGameDuration' in payload ? payload.serializedGameDuration : 0;
-    this.assertInvariants('deserialize');
+  }
+
+  private getClusters (): Coordinate[][] {
+    this.clustersCache ??= findClusters(this.board.toGrid());
+    return this.clustersCache;
   }
 }
 

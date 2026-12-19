@@ -1,3 +1,4 @@
+import { findClusters } from '@/core/board';
 import formatDuration from '@/core/formatduration';
 import defineMode, { DefaultBehavior } from '@/core/modes/definemode';
 
@@ -5,9 +6,6 @@ const TIMED_MODE_DURATION_SECONDS = 60;
 const NO_MOVES_BONUS_POINTS_PER_SECOND = 100;
 const NO_MOVES_FAST_FORWARD_DURATION_MS = 650;
 const WARNING_SECONDS = 30;
-
-const gridHasMoves = (grid: Array<Array<number | null>>): boolean =>
-  grid.some((row, r) => row.some((id, c) => id !== null && (id === row[c + 1] || id === grid[r + 1]?.[c])));
 
 /** When the board is cleared of moves early, awards the unused time and runs the clock out. */
 class TimedBehavior extends DefaultBehavior {
@@ -43,7 +41,7 @@ const timed = defineMode({
   name: 'Timed',
   description: 'Score as much as possible before time runs out.',
   isOver: (gameState, hasMoreMoves) => gameState.getPlayedDurationSeconds() >= TIMED_MODE_DURATION_SECONDS || !hasMoreMoves,
-  isResumable: (saved) => saved.serializedGameDuration < TIMED_MODE_DURATION_SECONDS * 1000 && gridHasMoves(saved.griddata),
+  isResumable: (saved) => saved.serializedGameDuration < TIMED_MODE_DURATION_SECONDS * 1000 && findClusters(saved.griddata).length > 0,
   hudMetrics: (gameState) => {
     const secondsLeft = TIMED_MODE_DURATION_SECONDS - gameState.getPlayedDurationSeconds();
     return [{

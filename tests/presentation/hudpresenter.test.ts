@@ -3,7 +3,7 @@ import GameState from '@/core/gamestate';
 import HudPresenter from '@/presentation/hudpresenter';
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
-  const state = new GameState(() => {});
+  const state = new GameState();
   state.deserialize({
     griddata,
     score,
