@@ -225,7 +225,7 @@ describe('GameRun event sequencing', () => {
     expect(save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ modeId: 'sandbox' }));
   });
 
-  it('clears saved session when serialize is called after game over', () => {
+  it('clears saved session when save is called after game over', () => {
     const save = vi.fn();
     const clear = vi.fn();
 
@@ -243,7 +243,7 @@ describe('GameRun event sequencing', () => {
       blocksPopped: 0
     });
 
-    run.serialize();
+    run.save();
 
     expect(clear).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();

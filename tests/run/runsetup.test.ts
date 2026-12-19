@@ -69,7 +69,7 @@ describe('run setup', () => {
     const save = vi.fn();
     const { run } = createGameRun({ modeId: 'sandbox', setup: CUSTOM_SETUP, deps: { sessionStorage: { save, clear: () => {} } } });
 
-    run.serialize();
+    run.save();
 
     expect(save).toHaveBeenCalledWith(expect.anything(), { ...CUSTOM_SETUP, modeId: 'sandbox' });
   });

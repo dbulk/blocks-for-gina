@@ -19,6 +19,9 @@ interface GameRunOptions {
 
 const noop = (): void => {};
 
+// frames run only when a test asks for one
+const ticks = new WeakMap<GameRun, () => void>();
+
 const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HTMLCanvasElement } => {
   const canvas = document.createElement('canvas');
   const renderer = {
@@ -64,21 +67,21 @@ const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HT
     save: noop,
     ...options.prefs
   };
+  let tick = noop;
   const deps = {
     eventBus: options.bus ?? new GameEventBus(),
-    gameLoopManager: { start: noop, stop: noop },
+    gameLoopManager: { start: (callback: () => void) => { tick = callback; }, stop: noop },
     sessionStorage: { save: noop, load: () => null, clear: noop },
     audioController: { applySettings: noop, playSoundEffect: noop, pauseMusic: noop },
     highScores: { record: () => ({ rank: null, topEntries: [] }) },
     sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) },
     savedState: options.savedState,
-    autoStartLoop: false,
-    attachBeforeUnloadListener: false,
     ...options.deps
   };
 
   const runContext = createRunContext(options.modeId ?? 'classic', 'modeSelect', options.setup);
   const run = new GameRun(renderer as never, runContext, prefs as never, page as never, deps as never);
+  ticks.set(run, () => { tick(); });
   return { run, canvas };
 };
 
@@ -94,7 +97,7 @@ const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
 };
 
 const runFrame = (run: GameRun): void => {
-  (run as unknown as { gameLoop: () => void }).gameLoop();
+  ticks.get(run)?.();
 };
 
 export { createGameRun, createState, dispatchPointerUp, runFrame };
