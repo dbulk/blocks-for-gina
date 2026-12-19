@@ -12,11 +12,14 @@ interface CanvasSizeConstraints {
 
 // todo: compute this? compute max num blocks?
 const MAXBLOCKSIZE = 100;
+const BLOCK_LIGHTNESS = 30;
+const PREVIEW_LIGHTNESS = -10;
 
 class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
-  private readonly blockCanvases: HTMLCanvasElement[] = [];
+  private readonly tiles = new Map<string, HTMLCanvasElement>();
+  private tilesSignature: string = '';
   private readonly prefs: UserPreferences;
   private gameState!: GameState;
   private setup: Readonly<RunSetup> = STANDARD_RUN_SETUP;
@@ -26,8 +29,6 @@ class Renderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.prefs = userPreferences;
-
-    this.ensureBlockCanvasCapacity(Math.max(this.setup.numBlockTypes, userPreferences.blockColors.length));
 
     this.adjustCanvasSize();
   }
@@ -42,9 +43,6 @@ class Renderer {
       return;
     }
 
-    // Set up an offscreen canvas for each block type
-    this.createOffscrenCanvases(30);
-
     // Clear canvas
     this.ctx.clearRect(
       0,
@@ -55,8 +53,7 @@ class Renderer {
 
     for (let row = 0; row < this.setup.numRows; row++) {
       for (let col = 0; col < this.setup.numColumns; col++) {
-        const coord = { row, col };
-        this.renderBlock(coord);
+        this.renderBlock({ row, col }, BLOCK_LIGHTNESS);
       }
     }
   }
@@ -66,10 +63,9 @@ class Renderer {
     if (this.ctx === null) {
       return;
     }
-    this.createOffscrenCanvases(-10);
 
     for (const c of coords) {
-      this.renderBlock(c);
+      this.renderBlock(c, PREVIEW_LIGHTNESS);
     }
   }
 
@@ -108,18 +104,28 @@ class Renderer {
     return { row, col };
   }
 
-  private createOffscrenCanvases (lightStrength: number): void {
-    this.prefs.ensureBlockColorCapacity(this.setup.numBlockTypes);
-    this.ensureBlockCanvasCapacity(this.setup.numBlockTypes);
-
-    for (let i = 0; i < this.setup.numBlockTypes; i++) {
-      const canvas = this.blockCanvases[i];
-      const color = this.prefs.blockColors[i] ?? '#888888';
-      const ctx = canvas.getContext('2d');
-      if (ctx !== null) {
-        this.drawBlockStyle(ctx, color, this.prefs.blockStyle, lightStrength);
-      }
+  /** Returns the drawn image for a block type, reusing it until the style or colors change. */
+  private getTile (id: number, lightStrength: number): HTMLCanvasElement {
+    const { blockStyle, blockColors } = this.prefs;
+    const signature = `${blockStyle}|${blockColors.join()}`;
+    if (signature !== this.tilesSignature) {
+      this.tiles.clear();
+      this.tilesSignature = signature;
     }
+
+    const key = `${id}|${lightStrength}`;
+    let tile = this.tiles.get(key);
+    if (tile === undefined) {
+      tile = document.createElement('canvas');
+      tile.width = MAXBLOCKSIZE;
+      tile.height = MAXBLOCKSIZE;
+      const ctx = tile.getContext('2d');
+      if (ctx !== null) {
+        this.drawBlockStyle(ctx, blockColors[id] ?? '#888888', blockStyle, lightStrength);
+      }
+      this.tiles.set(key, tile);
+    }
+    return tile;
   }
 
   private drawBlockStyle (ctx: CanvasRenderingContext2D, color: string, style: BlockStyle, lightStrength: number): void {
@@ -225,7 +231,7 @@ class Renderer {
     ctx.fillRect(0, 0, MAXBLOCKSIZE, MAXBLOCKSIZE);
   }
 
-  private renderBlock (coord: Coordinate): void {
+  private renderBlock (coord: Coordinate, lightStrength: number): void {
     if (this.ctx === null) {
       return;
     }
@@ -237,17 +243,7 @@ class Renderer {
     const offset = this.gameState.getBlockOffset(coord);
     const x = (coord.col + offset.x) * sz;
     const y = (coord.row - offset.y) * sz;
-    this.ensureBlockCanvasCapacity(id + 1);
-    this.ctx.drawImage(this.blockCanvases[id], x, y, sz, sz);
-  }
-
-  private ensureBlockCanvasCapacity (requiredCount: number): void {
-    while (this.blockCanvases.length < requiredCount) {
-      const canvas = document.createElement('canvas');
-      canvas.width = MAXBLOCKSIZE;
-      canvas.height = MAXBLOCKSIZE;
-      this.blockCanvases.push(canvas);
-    }
+    this.ctx.drawImage(this.getTile(id, lightStrength), x, y, sz, sz);
   }
 
   private lightenColor (color: string, percent: number): string {

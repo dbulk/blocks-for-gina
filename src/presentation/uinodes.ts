@@ -31,6 +31,14 @@ function setToggleState (button: HTMLButtonElement, onoff: boolean): void {
     button.classList.remove('active');
   }
 }
+
+// called every frame, so touch the DOM only on change
+function setEnabled (button: HTMLButtonElement, enabled: boolean): void {
+  if (button.disabled === enabled) {
+    button.disabled = !enabled;
+  }
+}
+
 function getToggleState (button: HTMLButtonElement): boolean {
   return button.classList.contains('active');
 }
@@ -167,11 +175,11 @@ class UINodes {
   };
 
   setUndoEnabled (yesno: boolean): void {
-    this.cmdUndo.disabled = !yesno;
+    setEnabled(this.cmdUndo, yesno);
   }
 
   setRedoEnabled (yesno: boolean): void {
-    this.cmdRedo.disabled = !yesno;
+    setEnabled(this.cmdRedo, yesno);
   }
 
   private clampInt (value: number, min: number, max: number): number {
