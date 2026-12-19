@@ -11,6 +11,7 @@ const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> 
   let cell = { row: 0, col: 0 };
   let onUndo = (): void => {};
   let onRedo = (): void => {};
+  let onHome = (): void => {};
   let undoEnabled = false;
   let redoEnabled = false;
   const save = vi.fn();
@@ -22,6 +23,7 @@ const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> 
     savedState: createState(grid, overrides),
     renderer: { getGridIndicesFromClientPosition: () => cell, showGameOver },
     ui: {
+      addNewGameClickListener: (callback: () => void) => { onHome = callback; },
       addUndoListener: (callback: () => void) => { onUndo = callback; },
       addRedoListener: (callback: () => void) => { onRedo = callback; },
       setUndoEnabled: (enabled: boolean) => { undoEnabled = enabled; },
@@ -46,6 +48,7 @@ const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> 
     run, state: run.gameState, save, showGameOver, setSessionUIState, click, frame, settle,
     undo: () => { onUndo(); },
     redo: () => { onRedo(); },
+    home: () => { onHome(); },
     undoEnabled: () => undoEnabled,
     redoEnabled: () => redoEnabled
   };
@@ -194,6 +197,60 @@ describe('run rules', () => {
       game.run.dispose();
       window.dispatchEvent(new Event('pagehide'));
       expect(game.save).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('leaving a run', () => {
+    const setVisibility = (value: 'hidden' | 'visible'): void => {
+      const spy = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(value);
+      document.dispatchEvent(new Event('visibilitychange'));
+      spy.mockRestore();
+    };
+    const recorder = () => vi.fn((entry: { score: number, elapsedSeconds: number }) => ({ rank: 1, topEntries: [entry] }));
+
+    it('stops the clock while the page is hidden', () => {
+      const game = play('timed', TWO_PAIRS, { serializedGameDuration: 10000 });
+      vi.advanceTimersByTime(5000);
+      setVisibility('hidden');
+      window.dispatchEvent(new Event('pagehide'));
+      vi.advanceTimersByTime(120000);
+      expect(game.save.mock.lastCall?.[0].serializedGameDuration).toBe(15000);
+      setVisibility('visible');
+      window.dispatchEvent(new Event('pageshow'));
+      vi.advanceTimersByTime(2000);
+      expect(game.state.getPlayedDurationSeconds()).toBe(17);
+      game.frame();
+      expect(game.setSessionUIState).toHaveBeenLastCalledWith('inGame');
+    });
+
+    it.each([0, 1, 5])('records the full early-finish score when going home after %i frames', (frames) => {
+      const record = recorder();
+      const game = play('timed', ONE_PAIR, { serializedGameDuration: 20000 }, { highScores: { record } });
+      game.click(0, 0);
+      for (let i = 0; i < frames; i++) {
+        game.frame();
+        vi.advanceTimersByTime(16);
+      }
+      expect(record).not.toHaveBeenCalled();
+      game.home();
+      expect(record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ score: 4020, elapsedSeconds: 60 }), 'timed');
+      expect(game.setSessionUIState).toHaveBeenLastCalledWith('modeSelect');
+      expect(game.save).not.toHaveBeenCalled();
+    });
+
+    it('records a finished run once when the page is hidden during the early finish', () => {
+      const record = recorder();
+      const game = play('timed', ONE_PAIR, { serializedGameDuration: 20000 }, { highScores: { record } });
+      game.click(0, 0);
+      game.frame();
+      setVisibility('hidden');
+      expect(record).toHaveBeenCalledOnce();
+      setVisibility('visible');
+      vi.advanceTimersByTime(1000);
+      game.frame();
+      game.home();
+      expect(record).toHaveBeenCalledOnce();
+      expect(record.mock.calls[0][0].score).toBe(4020);
     });
   });
 

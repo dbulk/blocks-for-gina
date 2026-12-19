@@ -41,6 +41,8 @@ class DefaultBehavior implements ModeBehavior {
     return false;
   }
 
+  finishEnding (): void {}
+
   isMidTurn (): boolean {
     return false;
   }
