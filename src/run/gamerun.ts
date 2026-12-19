@@ -1,11 +1,11 @@
 import GameState from '@/core/gamestate';
 import formatDuration from '@/core/formatduration';
 import { getMode } from '@/core/modes';
-import GameLoopManager from '@/core/gameloopmanager';
-import EndOfRunFinalizer from '@/core/endofrunfinalizer';
+import GameLoopManager from '@/run/gameloopmanager';
+import EndOfRunFinalizer from '@/run/endofrunfinalizer';
 import type AudioController from '@/audio/audiocontroller';
 import GameEventBus from '@/events/eventbus';
-import ScoreBoard from '@/persistence/scoreboard';
+import ScoreBoard from '@/presentation/scoreboard';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
 import type { BlocksPoppedEvent, GameStartedEvent, ModeRulesAppliedEvent, ModeSelectedEvent, RunContext } from '@/events/events';
@@ -18,7 +18,7 @@ import type Renderer from '@/rendering/renderer';
 const MOVERATE = 0.15;
 const GAME_OVER_FADE_STEP = 3;
 
-interface GameCoordinatorDependencies {
+interface GameRunDependencies {
   audioController: AudioController
   savedState?: GameStateSnapshot
   eventBus?: GameEventBus
@@ -30,7 +30,7 @@ interface GameCoordinatorDependencies {
   attachBeforeUnloadListener?: boolean
 }
 
-class GameCoordinator {
+class GameRun {
   renderer: Renderer;
   private readonly prefs: UserPreferences;
   gameState: GameState;
@@ -57,7 +57,7 @@ class GameCoordinator {
     runContext: RunContext,
     userPreferences: UserPreferences,
     page: HTMLInterface,
-    dependencies: GameCoordinatorDependencies
+    dependencies: GameRunDependencies
   ) {
     this.renderer = renderer;
     this.runContext = runContext;
@@ -365,4 +365,4 @@ class GameCoordinator {
   }
 }
 
-export default GameCoordinator;
+export default GameRun;

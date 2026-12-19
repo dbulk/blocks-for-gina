@@ -1,11 +1,11 @@
-import GameCoordinator from '@/core/gamecoordinator';
+import GameRun from '@/run/gamerun';
 import GameEventBus from '@/events/eventbus';
 import { createRunContext } from './runcontext';
 import { createState } from './state';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { RunSetup } from '@/events/events';
 
-interface CoordinatorOptions {
+interface GameRunOptions {
   modeId?: string
   setup?: Partial<RunSetup>
   savedState?: GameStateSnapshot
@@ -19,7 +19,7 @@ interface CoordinatorOptions {
 
 const noop = (): void => {};
 
-const createCoordinator = (options: CoordinatorOptions = {}): { coordinator: GameCoordinator, canvas: HTMLCanvasElement } => {
+const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HTMLCanvasElement } => {
   const canvas = document.createElement('canvas');
   const renderer = {
     setRun: noop,
@@ -78,8 +78,8 @@ const createCoordinator = (options: CoordinatorOptions = {}): { coordinator: Gam
   };
 
   const runContext = createRunContext(options.modeId ?? 'classic', 'modeSelect', options.setup);
-  const coordinator = new GameCoordinator(renderer as never, runContext, prefs as never, page as never, deps as never);
-  return { coordinator, canvas };
+  const run = new GameRun(renderer as never, runContext, prefs as never, page as never, deps as never);
+  return { run, canvas };
 };
 
 const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
@@ -93,8 +93,8 @@ const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
   canvas.dispatchEvent(event);
 };
 
-const runFrame = (coordinator: GameCoordinator): void => {
-  (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+const runFrame = (run: GameRun): void => {
+  (run as unknown as { gameLoop: () => void }).gameLoop();
 };
 
-export { createCoordinator, createState, dispatchPointerUp, runFrame };
+export { createGameRun, createState, dispatchPointerUp, runFrame };

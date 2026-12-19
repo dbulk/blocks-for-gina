@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import GameEventBus from '@/events/eventbus';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
-import { createCoordinator, createState, dispatchPointerUp, runFrame } from '../fixtures/coordinator';
+import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
 import type { GameStartedEvent } from '@/events/events';
 
 const CUSTOM_SETUP = { numRows: 7, numColumns: 15, numBlockTypes: 3, clusterStrength: 0.4 };
@@ -19,9 +19,9 @@ describe('run setup', () => {
     const started: GameStartedEvent[] = [];
     bus.on('gameStarted', (event) => { started.push(event); });
 
-    const { coordinator } = createCoordinator({ modeId: 'sandbox', setup: CUSTOM_SETUP, bus });
+    const { run } = createGameRun({ modeId: 'sandbox', setup: CUSTOM_SETUP, bus });
 
-    expect(coordinator.gameState.getNumBlocksRemaining()).toBe(7 * 15);
+    expect(run.gameState.getNumBlocksRemaining()).toBe(7 * 15);
     expect(started).toHaveLength(1);
     expect(started[0]).toMatchObject({
       rows: 7,
@@ -37,7 +37,7 @@ describe('run setup', () => {
     const started = vi.fn();
     bus.on('gameStarted', started);
 
-    const { coordinator } = createCoordinator({
+    const { run } = createGameRun({
       modeId: 'precision',
       setup: { numRows: 2, numColumns: 2 },
       savedState: createState([[1, 1], [2, 3]], { score: 45, totalMoves: 4, precisionStrikes: 2, precisionTargetSize: 2 }),
@@ -45,31 +45,31 @@ describe('run setup', () => {
     });
 
     expect(started).toHaveBeenCalledOnce();
-    expect(coordinator.gameState.getScore()).toBe(45);
-    expect(coordinator.gameState.getTotalMoves()).toBe(4);
-    expect(coordinator.gameState.getPrecisionStrikes()).toBe(2);
-    expect(coordinator.gameState.getNumBlocksRemaining()).toBe(4);
+    expect(run.gameState.getScore()).toBe(45);
+    expect(run.gameState.getTotalMoves()).toBe(4);
+    expect(run.gameState.getPrecisionStrikes()).toBe(2);
+    expect(run.gameState.getNumBlocksRemaining()).toBe(4);
   });
 
   it('records high scores with the dimensions of the active run', () => {
     const record = vi.fn(() => ({ rank: null, topEntries: [] }));
-    const { coordinator, canvas } = createCoordinator({
+    const { run, canvas } = createGameRun({
       setup: { numRows: 2, numColumns: 2 },
       savedState: createState([[1, 1], [2, 3]]),
       deps: { highScores: { record } }
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
+    runFrame(run);
 
     expect(record).toHaveBeenCalledWith(expect.objectContaining({ rows: 2, columns: 2 }), 'classic');
   });
 
   it('saves the run setup with the mode id', () => {
     const save = vi.fn();
-    const { coordinator } = createCoordinator({ modeId: 'sandbox', setup: CUSTOM_SETUP, deps: { sessionStorage: { save, clear: () => {} } } });
+    const { run } = createGameRun({ modeId: 'sandbox', setup: CUSTOM_SETUP, deps: { sessionStorage: { save, clear: () => {} } } });
 
-    coordinator.serialize();
+    run.serialize();
 
     expect(save).toHaveBeenCalledWith(expect.anything(), { ...CUSTOM_SETUP, modeId: 'sandbox' });
   });

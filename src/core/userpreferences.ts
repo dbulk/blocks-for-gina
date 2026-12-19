@@ -1,4 +1,4 @@
-import { DEFAULT_BLOCK_STYLE, isBlockStyle, type BlockStyle } from '@/rendering/blockstyle';
+import { DEFAULT_BLOCK_STYLE, isBlockStyle, type BlockStyle } from '@/core/blockstyle';
 import { SANDBOX_MAX_BLOCK_TYPES } from '@/core/sandboxconstraints';
 
 const PREFS_STORAGE_KEY = 'b4g_prefs_v1';

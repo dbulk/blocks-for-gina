@@ -5,7 +5,7 @@ import GameEventBus from '@/events/eventbus';
 import { LocalSandboxBest } from '@/persistence/highscores';
 import type { GameEvent, GameEventType } from '@/events/events';
 import { createRunContext } from '../fixtures/runcontext';
-import { createCoordinator, dispatchPointerUp, runFrame } from '../fixtures/coordinator';
+import { createGameRun, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
 
 const ALL_EVENT_TYPES: GameEventType[] = [
   'modeSelected',
@@ -29,7 +29,7 @@ const captureEvents = (bus: GameEventBus): { sequence: GameEventType[], events: 
   return { sequence, events };
 };
 
-describe('GameCoordinator event sequencing', () => {
+describe('GameRun event sequencing', () => {
   it('captures event emissions in insertion order', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
@@ -52,9 +52,9 @@ describe('GameCoordinator event sequencing', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
 
-    const { coordinator, canvas } = createCoordinator({ modeId: 'timed', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'timed', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 3]
@@ -67,7 +67,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
+    runFrame(run);
 
     expect(capture.sequence).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied', 'blocksPopped', 'gameEnded']);
   });
@@ -75,11 +75,11 @@ describe('GameCoordinator event sequencing', () => {
   it('keeps startup event ordering stable across classic and sandbox branches', () => {
     const classicBus = new GameEventBus();
     const classicCapture = captureEvents(classicBus);
-    createCoordinator({ modeId: 'classic', bus: classicBus });
+    createGameRun({ modeId: 'classic', bus: classicBus });
 
     const sandboxBus = new GameEventBus();
     const sandboxCapture = captureEvents(sandboxBus);
-    createCoordinator({ modeId: 'sandbox', bus: sandboxBus });
+    createGameRun({ modeId: 'sandbox', bus: sandboxBus });
 
     expect(classicCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
     expect(sandboxCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
@@ -89,9 +89,9 @@ describe('GameCoordinator event sequencing', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
 
-    const { coordinator, canvas } = createCoordinator({ modeId: 'timed', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'timed', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 3]
@@ -104,7 +104,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
+    runFrame(run);
 
     const modeSelected = capture.events.find((event) => event.type === 'modeSelected');
     const gameStarted = capture.events.find((event) => event.type === 'gameStarted');
@@ -142,9 +142,9 @@ describe('GameCoordinator event sequencing', () => {
   it('ends sprint mode when move budget reaches 10 moves', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
-    const { coordinator } = createCoordinator({ modeId: 'sprint', bus: bus });
+    const { run } = createGameRun({ modeId: 'sprint', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 2],
         [3, 4]
@@ -156,7 +156,7 @@ describe('GameCoordinator event sequencing', () => {
       blocksPopped: 0
     });
 
-    runFrame(coordinator);
+    runFrame(run);
 
     const gameEnded = capture.events.find((event) => event.type === 'gameEnded');
     expect(gameEnded).toMatchObject({ type: 'gameEnded', modeId: 'sprint' });
@@ -166,13 +166,13 @@ describe('GameCoordinator event sequencing', () => {
     const record = vi.fn(() => ({ rank: 1, topEntries: [{ score: 25, elapsedSeconds: 10, rows: 8, columns: 8, playedAt: 1 }] }));
     const setGameOverSummary = vi.fn();
 
-    const { coordinator, canvas } = createCoordinator({
+    const { run, canvas } = createGameRun({
       modeId: 'sandbox',
       page: { setGameOverSummary },
       deps: { highScores: { record }, sandboxBest: new LocalSandboxBest() }
     });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 3]
@@ -185,7 +185,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
+    runFrame(run);
 
     expect(record).not.toHaveBeenCalled();
     expect(setGameOverSummary).toHaveBeenCalledWith(
@@ -208,7 +208,7 @@ describe('GameCoordinator event sequencing', () => {
     const save = vi.fn();
     let onNewGameClick: null | (() => void) = null;
 
-    createCoordinator({
+    createGameRun({
       modeId: 'sandbox',
       ui: { addNewGameClickListener: (callback: () => void) => { onNewGameClick = callback; } },
       page: { setSessionUIState },
@@ -229,9 +229,9 @@ describe('GameCoordinator event sequencing', () => {
     const save = vi.fn();
     const clear = vi.fn();
 
-    const { coordinator } = createCoordinator({ deps: { sessionStorage: { save, load: () => null, clear } } });
+    const { run } = createGameRun({ deps: { sessionStorage: { save, load: () => null, clear } } });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 2],
         [3, 4]
@@ -243,7 +243,7 @@ describe('GameCoordinator event sequencing', () => {
       blocksPopped: 0
     });
 
-    coordinator.serialize();
+    run.serialize();
 
     expect(clear).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
@@ -252,9 +252,9 @@ describe('GameCoordinator event sequencing', () => {
   it('updates timed HUD to 00:00 when the run ends', () => {
     const render = vi.fn();
 
-    const { coordinator } = createCoordinator({ modeId: 'timed', page: { scoreDisplay: { render } } });
+    const { run } = createGameRun({ modeId: 'timed', page: { scoreDisplay: { render } } });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 2],
         [3, 4]
@@ -266,7 +266,7 @@ describe('GameCoordinator event sequencing', () => {
       blocksPopped: 0
     });
 
-    runFrame(coordinator);
+    runFrame(run);
 
     const lastMetrics = render.mock.calls[render.mock.calls.length - 1]?.[0] as Array<{ key: string, value: string, visible: boolean }>;
     const timeMetric = lastMetrics.find((m) => m.key === 'time');
@@ -277,9 +277,9 @@ describe('GameCoordinator event sequencing', () => {
 
   it('auto-triggers cascade follow-up waves with combo bonus', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 2, 3],
         [1, 3, 3]
@@ -292,21 +292,21 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
-    coordinator.gameState.animating = false;
-    runFrame(coordinator);
+    runFrame(run);
+    run.gameState.animating = false;
+    runFrame(run);
 
-    expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBeGreaterThanOrEqual(2);
-    expect(coordinator.gameState.getCascadeBestChainDepth()).toBeGreaterThanOrEqual(2);
-    expect(coordinator.gameState.getCascadeComboBonus()).toBeGreaterThan(0);
-    expect(coordinator.gameState.getBlocksPopped()).toBe(5);
+    expect(run.gameState.getCascadeCurrentChainDepth()).toBeGreaterThanOrEqual(2);
+    expect(run.gameState.getCascadeBestChainDepth()).toBeGreaterThanOrEqual(2);
+    expect(run.gameState.getCascadeComboBonus()).toBeGreaterThan(0);
+    expect(run.gameState.getBlocksPopped()).toBe(5);
   });
 
   it('does not auto-pop size-2 follow-up clusters in cascade mode', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 2]
@@ -319,18 +319,18 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
-    runFrame(coordinator);
+    runFrame(run);
+    runFrame(run);
 
-    expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBe(1);
-    expect(coordinator.gameState.getBlocksPopped()).toBe(2);
+    expect(run.gameState.getCascadeCurrentChainDepth()).toBe(1);
+    expect(run.gameState.getBlocksPopped()).toBe(2);
   });
 
   it('requires follow-up wave to meet opening pop size threshold in cascade mode', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 2, 3],
         [1, 2, 3],
@@ -344,19 +344,19 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
-    coordinator.gameState.animating = false;
-    runFrame(coordinator);
+    runFrame(run);
+    run.gameState.animating = false;
+    runFrame(run);
 
-    expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBe(1);
-    expect(coordinator.gameState.getBlocksPopped()).toBe(3);
+    expect(run.gameState.getCascadeCurrentChainDepth()).toBe(1);
+    expect(run.gameState.getBlocksPopped()).toBe(3);
   });
 
   it('records a precision strike on non-target pops', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator({ modeId: 'precision', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'precision', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 2]
@@ -367,21 +367,21 @@ describe('GameCoordinator event sequencing', () => {
       largestCluster: 0,
       blocksPopped: 0
     });
-    coordinator.gameState.setPrecisionTargetSize(3);
+    run.gameState.setPrecisionTargetSize(3);
 
     dispatchPointerUp(canvas);
-    runFrame(coordinator);
+    runFrame(run);
 
-    expect(coordinator.gameState.getPrecisionStrikes()).toBe(1);
-    expect(coordinator.gameState.getScore()).toBe(0);
-    expect(coordinator.gameState.getBlocksPopped()).toBe(0);
+    expect(run.gameState.getPrecisionStrikes()).toBe(1);
+    expect(run.gameState.getScore()).toBe(0);
+    expect(run.gameState.getBlocksPopped()).toBe(0);
   });
 
   it('reselects precision target when current target is not available', () => {
     const bus = new GameEventBus();
-    const { coordinator } = createCoordinator({ modeId: 'precision', bus: bus });
+    const { run } = createGameRun({ modeId: 'precision', bus: bus });
 
-    coordinator.gameState.deserialize({
+    run.gameState.deserialize({
       griddata: [
         [1, 1],
         [2, 3]
@@ -394,16 +394,16 @@ describe('GameCoordinator event sequencing', () => {
       precisionTargetSize: 9
     });
 
-    runFrame(coordinator);
-    const availableSizes = coordinator.gameState.getAvailableClusterSizes();
+    runFrame(run);
+    const availableSizes = run.gameState.getAvailableClusterSizes();
 
-    expect(availableSizes).toContain(coordinator.gameState.getPrecisionTargetSize());
+    expect(availableSizes).toContain(run.gameState.getPrecisionTargetSize());
   });
 
   it('renders HUD metrics before measuring canvas constraints on startup', () => {
     const order: string[] = [];
 
-    createCoordinator({
+    createGameRun({
       modeId: 'sandbox',
       renderer: { adjustCanvasSize: () => { order.push('adjustCanvasSize'); } },
       page: {

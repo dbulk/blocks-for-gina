@@ -2,7 +2,7 @@ import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import type { RunSetup } from '@/events/events';
 import type UserPreferences from '@/core/userpreferences';
 import type GameState from '@/core/gamestate';
-import type { BlockStyle } from '@/rendering/blockstyle';
+import type { BlockStyle } from '@/core/blockstyle';
 
 interface coordinate {
   row: number

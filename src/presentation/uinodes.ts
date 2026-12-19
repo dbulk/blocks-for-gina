@@ -1,4 +1,4 @@
-import { BLOCK_STYLES, DEFAULT_BLOCK_STYLE, type BlockStyle } from '@/rendering/blockstyle';
+import { BLOCK_STYLES, DEFAULT_BLOCK_STYLE, type BlockStyle } from '@/core/blockstyle';
 import type { ModeInfo } from '@/core/modes/mode';
 import { SANDBOX_MAX_BLOCK_TYPES } from '@/core/sandboxconstraints';
 

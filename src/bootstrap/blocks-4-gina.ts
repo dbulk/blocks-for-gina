@@ -1,5 +1,5 @@
 import HTMLInterface from '@/presentation/htmlinterface';
-import GameRunner from '@/core/gamerunner';
+import GameRun from '@/run/gamerun';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import AudioController from '@/audio/audiocontroller';
 import UserPreferences from '@/core/userpreferences';
@@ -36,7 +36,7 @@ class Blocks4Gina extends HTMLElement {
 
     const sessionStorage = new SessionStorage();
     const audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
-    let activeRun: GameRunner | null = null;
+    let activeRun: GameRun | null = null;
 
     const refreshResumeButton = (): void => {
       const savedModeId = sessionStorage.getSavedModeId();
@@ -51,7 +51,7 @@ class Blocks4Gina extends HTMLElement {
     const startRun = (runContext: RunContext, savedState?: GameStateSnapshot): void => {
       activeRun?.dispose();
       page.setSessionUIState('inGame');
-      activeRun = new GameRunner(renderer, runContext, prefs, page, { audioController, sessionStorage, savedState });
+      activeRun = new GameRun(renderer, runContext, prefs, page, { audioController, sessionStorage, savedState });
     };
 
     const resumeGame = (): void => {
