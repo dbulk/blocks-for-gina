@@ -2,7 +2,6 @@ class AudioController {
   private readonly soundEffect: HTMLAudioElement;
   private readonly music: HTMLAudioElement;
   private soundEnabled: boolean = true;
-  private musicEnabled: boolean = true;
 
   constructor (soundEffectSrc: string, musicSrc: string) {
     this.soundEffect = new Audio(soundEffectSrc);
@@ -10,12 +9,11 @@ class AudioController {
     this.music.loop = true;
   }
 
-  startMusic (): void {
-    this.setMusicEnabled(this.musicEnabled);
+  pauseMusic (): void {
+    this.music.pause();
   }
 
   setMusicEnabled (enabled: boolean): void {
-    this.musicEnabled = enabled;
     if (enabled) {
       this.music.play().catch(() => { });
       return;

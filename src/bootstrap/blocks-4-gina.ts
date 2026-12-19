@@ -1,12 +1,17 @@
 import HTMLInterface from '@/presentation/htmlinterface';
 import GameRunner from '@/core/gamerunner';
-import GameSettings from '@/core/gamesettings';
+import { STANDARD_RUN_SETUP } from '@/core/standardboard';
+import AudioController from '@/audio/audiocontroller';
 import UserPreferences from '@/core/userpreferences';
 import PreferencesPresenter from '@/presentation/preferencespresenter';
 import { getDefaultModeRegistry } from '@/core/moderegistry';
-import SettingsPresenter from '@/presentation/settingspresenter';
 import Renderer from '@/rendering/renderer';
 import SessionStorage from '@/persistence/sessionstorage';
+import type { GameStateSnapshot } from '@/core/gamestate';
+import type { RunContext } from '@/events/events';
+
+const SOUND_EFFECT_SRC = new URL('../assets/audio/pop.wav', import.meta.url).href;
+const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
 
 class Blocks4Gina extends HTMLElement {
   connectedCallback (): void {
@@ -16,13 +21,10 @@ class Blocks4Gina extends HTMLElement {
     const ui = page.ui;
     const modeRegistry = getDefaultModeRegistry();
     page.setAvailableModes(modeRegistry.list());
-    const gameSettings = new GameSettings();
     const prefs = new UserPreferences();
-    const settingsPresenter = new SettingsPresenter(gameSettings, ui);
     const prefsPresenter = new PreferencesPresenter(prefs, ui);
-    settingsPresenter.settingsToUI();
     prefsPresenter.prefsToUI();
-    const renderer = new Renderer(canvas, gameSettings, prefs);
+    const renderer = new Renderer(canvas, prefs);
     const resizeLayout = (): void => {
       renderer.adjustCanvasSize(page.getCanvasSizeConstraints());
       page.resize();
@@ -34,6 +36,8 @@ class Blocks4Gina extends HTMLElement {
     page.resize();
 
     const sessionStorage = new SessionStorage();
+    const audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
+    let activeRun: GameRunner | null = null;
 
     const refreshResumeButton = (): void => {
       const savedModeId = sessionStorage.getSavedModeId();
@@ -45,17 +49,30 @@ class Blocks4Gina extends HTMLElement {
 
     page.addModeSelectShownListener(refreshResumeButton);
 
-    const startNewGame = (modeId: string, source: 'modeSelect' | 'sandboxSetup' = 'modeSelect'): void => {
-      gameSettings.modeId = modeId;
+    const startRun = (runContext: RunContext, savedState?: GameStateSnapshot): void => {
+      activeRun?.dispose();
       page.setSessionUIState('inGame');
-      new GameRunner(renderer, gameSettings, prefs, settingsPresenter, page, { skipSessionRestore: true, runSource: source });
+      activeRun = new GameRunner(renderer, runContext, prefs, page, { audioController, sessionStorage, savedState });
     };
 
     const resumeGame = (): void => {
-      const savedModeId = sessionStorage.getSavedModeId() ?? 'classic';
-      gameSettings.modeId = savedModeId;
-      page.setSessionUIState('inGame');
-      new GameRunner(renderer, gameSettings, prefs, settingsPresenter, page, { skipSessionRestore: false, runSource: 'resume' });
+      const snapshot = sessionStorage.load();
+      if (snapshot === null) {
+        refreshResumeButton();
+        return;
+      }
+
+      const { state, settings } = snapshot;
+      startRun({
+        modeId: settings.modeId ?? 'classic',
+        source: 'resume',
+        setup: {
+          numRows: state.griddata.length,
+          numColumns: state.griddata[0].length,
+          numBlockTypes: settings.numBlockTypes,
+          clusterStrength: settings.clusterStrength
+        }
+      }, state);
     };
 
     page.addResumeClickListener(() => {
@@ -66,17 +83,12 @@ class Blocks4Gina extends HTMLElement {
       if (modeId === 'sandbox') {
         page.setSessionUIState('sandboxSetup');
       } else {
-        startNewGame(modeId);
+        startRun({ modeId, source: 'modeSelect', setup: STANDARD_RUN_SETUP });
       }
     });
 
     page.addSandboxStartListener((config) => {
-      gameSettings.numRows = config.numRows;
-      gameSettings.numColumns = config.numColumns;
-      gameSettings.numBlockTypes = config.numBlockTypes;
-      gameSettings.clusterStrength = config.clusterStrength;
-      prefs.ensureBlockColorCapacity(config.numBlockTypes);
-      startNewGame('sandbox', 'sandboxSetup');
+      startRun({ modeId: 'sandbox', source: 'sandboxSetup', setup: { ...config } });
     });
 
     page.addSandboxBackListener(() => {

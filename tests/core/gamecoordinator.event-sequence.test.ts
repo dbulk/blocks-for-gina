@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import GameCoordinator from '@/core/gamecoordinator';
-import GameSettings from '@/core/gamesettings';
 import GameEventBus from '@/events/eventbus';
+import { LocalSandboxBest } from '@/persistence/highscores';
 import type { GameEvent, GameEventType } from '@/events/events';
 import { createRunContext } from '../fixtures/runcontext';
+import { createCoordinator, dispatchPointerUp, runFrame } from '../fixtures/coordinator';
 
 const ALL_EVENT_TYPES: GameEventType[] = [
   'modeSelected',
@@ -27,89 +27,6 @@ const captureEvents = (bus: GameEventBus): { sequence: GameEventType[], events: 
   }
 
   return { sequence, events };
-};
-
-const createCoordinator = (modeId: string, bus: GameEventBus): { coordinator: GameCoordinator, canvas: HTMLCanvasElement } => {
-  const canvas = document.createElement('canvas');
-
-  const renderer = {
-    setGameState: () => {},
-    adjustCanvasSize: () => {},
-    renderBlocks: () => {},
-    renderPreview: () => {},
-    showGameOver: () => {},
-    getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-  };
-
-  const ui = {
-    setColorInputCount: () => {},
-    setInputColors: () => {},
-    setUndoEnabled: () => {},
-    setRedoEnabled: () => {},
-    addNewGameClickListener: () => {},
-    addApplySettingsListener: () => {},
-    addResetSettingsListener: () => {},
-    addUndoListener: () => {},
-    addRedoListener: () => {},
-    addTogMusicClickListener: () => {},
-    addTogSoundClickListener: () => {},
-    addInputColorsInputListener: () => {},
-    addInputBlockStyleListener: () => {}
-  };
-
-  const page = {
-    canvas,
-    ui,
-    scoreDisplay: { render: () => {} },
-    setSessionUIState: () => {},
-    setGameOverSummary: () => {},
-    getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
-    resize: () => {},
-    addPlayAgainClickListener: () => {}
-  };
-
-  const settingsPresenter = {
-    resetToDefaults: () => {},
-    uiAllToSettings: () => {},
-    syncAudioToSettings: () => {},
-    settingsToUI: () => {},
-    uiColorsToSettings: () => {},
-    uiToSettings: () => {}
-  };
-
-  const settings = new GameSettings();
-  settings.modeId = modeId;
-
-  const dependencies = {
-    eventBus: bus,
-    gameLoopManager: { start: () => {}, stop: () => {} },
-    sessionStorage: { save: () => {}, load: () => null, clear: () => {} },
-    audioController: { applySettings: () => {}, playSoundEffect: () => {} },
-    highScores: { record: () => ({ rank: null, topEntries: [] }) },
-    autoStartLoop: false,
-    attachBeforeUnloadListener: false
-  };
-
-  const userPreferences = {
-    isMusicEnabled: true,
-    isSoundEnabled: true,
-    blockStyle: 'Classic',
-    blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-    ensureBlockColorCapacity: () => {}
-  };
-
-  const coordinator = new GameCoordinator(renderer as never, settings, userPreferences as never, settingsPresenter as never, page as never, dependencies as never);
-  return { coordinator, canvas };
-};
-
-const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
-  const event = new Event('pointerup') as PointerEvent;
-  Object.defineProperties(event, {
-    clientX: { value: 4 },
-    clientY: { value: 4 },
-    pointerType: { value: 'mouse' }
-  });
-  canvas.dispatchEvent(event);
 };
 
 describe('GameCoordinator event sequencing', () => {
@@ -135,7 +52,7 @@ describe('GameCoordinator event sequencing', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
 
-    const { coordinator, canvas } = createCoordinator('timed', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'timed', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -150,7 +67,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     expect(capture.sequence).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied', 'blocksPopped', 'gameEnded']);
   });
@@ -158,11 +75,11 @@ describe('GameCoordinator event sequencing', () => {
   it('keeps startup event ordering stable across classic and sandbox branches', () => {
     const classicBus = new GameEventBus();
     const classicCapture = captureEvents(classicBus);
-    createCoordinator('classic', classicBus);
+    createCoordinator({ modeId: 'classic', bus: classicBus });
 
     const sandboxBus = new GameEventBus();
     const sandboxCapture = captureEvents(sandboxBus);
-    createCoordinator('sandbox', sandboxBus);
+    createCoordinator({ modeId: 'sandbox', bus: sandboxBus });
 
     expect(classicCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
     expect(sandboxCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
@@ -172,7 +89,7 @@ describe('GameCoordinator event sequencing', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
 
-    const { coordinator, canvas } = createCoordinator('timed', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'timed', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -187,7 +104,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     const modeSelected = capture.events.find((event) => event.type === 'modeSelected');
     const gameStarted = capture.events.find((event) => event.type === 'gameStarted');
@@ -225,7 +142,7 @@ describe('GameCoordinator event sequencing', () => {
   it('ends sprint mode when move budget reaches 10 moves', () => {
     const bus = new GameEventBus();
     const capture = captureEvents(bus);
-    const { coordinator } = createCoordinator('sprint', bus);
+    const { coordinator } = createCoordinator({ modeId: 'sprint', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -239,89 +156,21 @@ describe('GameCoordinator event sequencing', () => {
       blocksPopped: 0
     });
 
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     const gameEnded = capture.events.find((event) => event.type === 'gameEnded');
     expect(gameEnded).toMatchObject({ type: 'gameEnded', modeId: 'sprint' });
   });
 
   it('does not record ranked highscores for sandbox runs', () => {
-    const canvas = document.createElement('canvas');
     const record = vi.fn(() => ({ rank: 1, topEntries: [{ score: 25, elapsedSeconds: 10, rows: 8, columns: 8, playedAt: 1 }] }));
     const setGameOverSummary = vi.fn();
 
-    const renderer = {
-      setGameState: () => {},
-      adjustCanvasSize: () => {},
-      renderBlocks: () => {},
-      renderPreview: () => {},
-      showGameOver: () => {},
-      getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-    };
-
-    const ui = {
-      setColorInputCount: () => {},
-      setInputColors: () => {},
-      setUndoEnabled: () => {},
-      setRedoEnabled: () => {},
-      addNewGameClickListener: () => {},
-      addApplySettingsListener: () => {},
-      addResetSettingsListener: () => {},
-      addUndoListener: () => {},
-      addRedoListener: () => {},
-      addTogMusicClickListener: () => {},
-      addTogSoundClickListener: () => {},
-      addInputColorsInputListener: () => {},
-      addInputBlockStyleListener: () => {}
-    };
-
-    const page = {
-      canvas,
-      ui,
-      scoreDisplay: { render: () => {} },
-      setSessionUIState: () => {},
-      setGameOverSummary,
-      getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
-      resize: () => {},
-      addPlayAgainClickListener: () => {}
-    };
-
-    const settingsPresenter = {
-      resetToDefaults: () => {},
-      uiAllToSettings: () => {},
-      syncAudioToSettings: () => {},
-      settingsToUI: () => {},
-      uiColorsToSettings: () => {},
-      uiToSettings: () => {}
-    };
-
-    const settings = new GameSettings();
-    settings.modeId = 'sandbox';
-
-    const userPreferences = {
-      isMusicEnabled: true,
-      isSoundEnabled: true,
-      blockStyle: 'Classic',
-      blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-      ensureBlockColorCapacity: () => {}
-    };
-
-    const coordinator = new GameCoordinator(
-      renderer as never,
-      settings,
-      userPreferences as never,
-      settingsPresenter as never,
-      page as never,
-      {
-        eventBus: new GameEventBus(),
-        gameLoopManager: { start: () => {}, stop: () => {} } as never,
-        sessionStorage: { save: () => {}, load: () => null, clear: () => {} } as never,
-        audioController: { applySettings: () => {}, playSoundEffect: () => {} } as never,
-        highScores: { record } as never,
-        autoStartLoop: false,
-        attachBeforeUnloadListener: false
-      }
-    );
+    const { coordinator, canvas } = createCoordinator({
+      modeId: 'sandbox',
+      page: { setGameOverSummary },
+      deps: { highScores: { record }, sandboxBest: new LocalSandboxBest() }
+    });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -336,7 +185,7 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     expect(record).not.toHaveBeenCalled();
     expect(setGameOverSummary).toHaveBeenCalledWith(
@@ -355,84 +204,16 @@ describe('GameCoordinator event sequencing', () => {
   });
 
   it('routes the toolbar Home button back to mode select', () => {
-    const canvas = document.createElement('canvas');
     const setSessionUIState = vi.fn();
     const save = vi.fn();
     let onNewGameClick: null | (() => void) = null;
 
-    const renderer = {
-      setGameState: () => {},
-      adjustCanvasSize: () => {},
-      renderBlocks: () => {},
-      renderPreview: () => {},
-      showGameOver: () => {},
-      getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-    };
-
-    const ui = {
-      setColorInputCount: () => {},
-      setInputColors: () => {},
-      setUndoEnabled: () => {},
-      setRedoEnabled: () => {},
-      addNewGameClickListener: (callback: () => void) => { onNewGameClick = callback; },
-      addApplySettingsListener: () => {},
-      addResetSettingsListener: () => {},
-      addUndoListener: () => {},
-      addRedoListener: () => {},
-      addTogMusicClickListener: () => {},
-      addTogSoundClickListener: () => {},
-      addInputColorsInputListener: () => {},
-      addInputBlockStyleListener: () => {}
-    };
-
-    const page = {
-      canvas,
-      ui,
-      scoreDisplay: { render: () => {} },
-      setSessionUIState,
-      setGameOverSummary: () => {},
-      getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
-      resize: () => {},
-      addPlayAgainClickListener: () => {}
-    };
-
-    const settingsPresenter = {
-      resetToDefaults: () => {},
-      uiAllToSettings: () => {},
-      syncAudioToSettings: () => {},
-      settingsToUI: () => {},
-      uiColorsToSettings: () => {},
-      uiToSettings: () => {}
-    };
-
-    const settings = new GameSettings();
-    settings.modeId = 'sandbox';
-
-    const userPreferences = {
-      isMusicEnabled: true,
-      isSoundEnabled: true,
-      blockStyle: 'Classic',
-      blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-      ensureBlockColorCapacity: () => {}
-    };
-
-    new GameCoordinator(
-      renderer as never,
-      settings,
-      userPreferences as never,
-      settingsPresenter as never,
-      page as never,
-      {
-        eventBus: new GameEventBus(),
-        gameLoopManager: { start: () => {}, stop: () => {} } as never,
-        sessionStorage: { save, load: () => null, clear: () => {} } as never,
-        audioController: { applySettings: () => {}, playSoundEffect: () => {} } as never,
-        highScores: { record: () => ({ rank: null, topEntries: [] }) } as never,
-        sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) } as never,
-        autoStartLoop: false,
-        attachBeforeUnloadListener: false
-      }
-    );
+    createCoordinator({
+      modeId: 'sandbox',
+      ui: { addNewGameClickListener: (callback: () => void) => { onNewGameClick = callback; } },
+      page: { setSessionUIState },
+      deps: { sessionStorage: { save, load: () => null, clear: () => {} } }
+    });
 
     expect(onNewGameClick).not.toBeNull();
     if (onNewGameClick !== null) {
@@ -445,83 +226,10 @@ describe('GameCoordinator event sequencing', () => {
   });
 
   it('clears saved session when serialize is called after game over', () => {
-    const canvas = document.createElement('canvas');
     const save = vi.fn();
     const clear = vi.fn();
 
-    const renderer = {
-      setGameState: () => {},
-      adjustCanvasSize: () => {},
-      renderBlocks: () => {},
-      renderPreview: () => {},
-      showGameOver: () => {},
-      getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-    };
-
-    const ui = {
-      setColorInputCount: () => {},
-      setInputColors: () => {},
-      setUndoEnabled: () => {},
-      setRedoEnabled: () => {},
-      addNewGameClickListener: () => {},
-      addApplySettingsListener: () => {},
-      addResetSettingsListener: () => {},
-      addUndoListener: () => {},
-      addRedoListener: () => {},
-      addTogMusicClickListener: () => {},
-      addTogSoundClickListener: () => {},
-      addInputColorsInputListener: () => {},
-      addInputBlockStyleListener: () => {}
-    };
-
-    const page = {
-      canvas,
-      ui,
-      scoreDisplay: { render: () => {} },
-      setSessionUIState: () => {},
-      setGameOverSummary: () => {},
-      getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
-      resize: () => {},
-      addPlayAgainClickListener: () => {}
-    };
-
-    const settingsPresenter = {
-      resetToDefaults: () => {},
-      uiAllToSettings: () => {},
-      syncAudioToSettings: () => {},
-      settingsToUI: () => {},
-      uiColorsToSettings: () => {},
-      uiToSettings: () => {}
-    };
-
-    const settings = new GameSettings();
-    settings.modeId = 'classic';
-
-    const userPreferences = {
-      isMusicEnabled: true,
-      isSoundEnabled: true,
-      blockStyle: 'Classic',
-      blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-      ensureBlockColorCapacity: () => {}
-    };
-
-    const coordinator = new GameCoordinator(
-      renderer as never,
-      settings,
-      userPreferences as never,
-      settingsPresenter as never,
-      page as never,
-      {
-        eventBus: new GameEventBus(),
-        gameLoopManager: { start: () => {}, stop: () => {} } as never,
-        sessionStorage: { save, load: () => null, clear } as never,
-        audioController: { applySettings: () => {}, playSoundEffect: () => {} } as never,
-        highScores: { record: () => ({ rank: null, topEntries: [] }) } as never,
-        sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) } as never,
-        autoStartLoop: false,
-        attachBeforeUnloadListener: false
-      }
-    );
+    const { coordinator } = createCoordinator({ deps: { sessionStorage: { save, load: () => null, clear } } });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -542,82 +250,9 @@ describe('GameCoordinator event sequencing', () => {
   });
 
   it('updates timed HUD to 00:00 when the run ends', () => {
-    const canvas = document.createElement('canvas');
     const render = vi.fn();
 
-    const renderer = {
-      setGameState: () => {},
-      adjustCanvasSize: () => {},
-      renderBlocks: () => {},
-      renderPreview: () => {},
-      showGameOver: () => {},
-      getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-    };
-
-    const ui = {
-      setColorInputCount: () => {},
-      setInputColors: () => {},
-      setUndoEnabled: () => {},
-      setRedoEnabled: () => {},
-      addNewGameClickListener: () => {},
-      addApplySettingsListener: () => {},
-      addResetSettingsListener: () => {},
-      addUndoListener: () => {},
-      addRedoListener: () => {},
-      addTogMusicClickListener: () => {},
-      addTogSoundClickListener: () => {},
-      addInputColorsInputListener: () => {},
-      addInputBlockStyleListener: () => {}
-    };
-
-    const page = {
-      canvas,
-      ui,
-      scoreDisplay: { render },
-      setSessionUIState: () => {},
-      setGameOverSummary: () => {},
-      getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
-      resize: () => {},
-      addPlayAgainClickListener: () => {}
-    };
-
-    const settingsPresenter = {
-      resetToDefaults: () => {},
-      uiAllToSettings: () => {},
-      syncAudioToSettings: () => {},
-      settingsToUI: () => {},
-      uiColorsToSettings: () => {},
-      uiToSettings: () => {}
-    };
-
-    const settings = new GameSettings();
-    settings.modeId = 'timed';
-
-    const userPreferences = {
-      isMusicEnabled: true,
-      isSoundEnabled: true,
-      blockStyle: 'Classic',
-      blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-      ensureBlockColorCapacity: () => {}
-    };
-
-    const coordinator = new GameCoordinator(
-      renderer as never,
-      settings,
-      userPreferences as never,
-      settingsPresenter as never,
-      page as never,
-      {
-        eventBus: new GameEventBus(),
-        gameLoopManager: { start: () => {}, stop: () => {} } as never,
-        sessionStorage: { save: () => {}, load: () => null, clear: () => {} } as never,
-        audioController: { applySettings: () => {}, playSoundEffect: () => {} } as never,
-        highScores: { record: () => ({ rank: null, topEntries: [] }) } as never,
-        sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) } as never,
-        autoStartLoop: false,
-        attachBeforeUnloadListener: false
-      }
-    );
+    const { coordinator } = createCoordinator({ modeId: 'timed', page: { scoreDisplay: { render } } });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -631,7 +266,7 @@ describe('GameCoordinator event sequencing', () => {
       blocksPopped: 0
     });
 
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     const lastMetrics = render.mock.calls[render.mock.calls.length - 1]?.[0] as Array<{ key: string, value: string, visible: boolean }>;
     const timeMetric = lastMetrics.find((m) => m.key === 'time');
@@ -642,7 +277,7 @@ describe('GameCoordinator event sequencing', () => {
 
   it('auto-triggers cascade follow-up waves with combo bonus', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator('cascade', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -657,9 +292,9 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
     coordinator.gameState.animating = false;
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBeGreaterThanOrEqual(2);
     expect(coordinator.gameState.getCascadeBestChainDepth()).toBeGreaterThanOrEqual(2);
@@ -669,7 +304,7 @@ describe('GameCoordinator event sequencing', () => {
 
   it('does not auto-pop size-2 follow-up clusters in cascade mode', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator('cascade', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -684,8 +319,8 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
+    runFrame(coordinator);
 
     expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBe(1);
     expect(coordinator.gameState.getBlocksPopped()).toBe(2);
@@ -693,7 +328,7 @@ describe('GameCoordinator event sequencing', () => {
 
   it('requires follow-up wave to meet opening pop size threshold in cascade mode', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator('cascade', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'cascade', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -709,9 +344,9 @@ describe('GameCoordinator event sequencing', () => {
     });
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
     coordinator.gameState.animating = false;
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     expect(coordinator.gameState.getCascadeCurrentChainDepth()).toBe(1);
     expect(coordinator.gameState.getBlocksPopped()).toBe(3);
@@ -719,7 +354,7 @@ describe('GameCoordinator event sequencing', () => {
 
   it('records a precision strike on non-target pops', () => {
     const bus = new GameEventBus();
-    const { coordinator, canvas } = createCoordinator('precision', bus);
+    const { coordinator, canvas } = createCoordinator({ modeId: 'precision', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -735,7 +370,7 @@ describe('GameCoordinator event sequencing', () => {
     coordinator.gameState.setPrecisionTargetSize(3);
 
     dispatchPointerUp(canvas);
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
 
     expect(coordinator.gameState.getPrecisionStrikes()).toBe(1);
     expect(coordinator.gameState.getScore()).toBe(0);
@@ -744,7 +379,7 @@ describe('GameCoordinator event sequencing', () => {
 
   it('reselects precision target when current target is not available', () => {
     const bus = new GameEventBus();
-    const { coordinator } = createCoordinator('precision', bus);
+    const { coordinator } = createCoordinator({ modeId: 'precision', bus: bus });
 
     coordinator.gameState.deserialize({
       griddata: [
@@ -759,7 +394,7 @@ describe('GameCoordinator event sequencing', () => {
       precisionTargetSize: 9
     });
 
-    (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+    runFrame(coordinator);
     const availableSizes = coordinator.gameState.getAvailableClusterSizes();
 
     expect(availableSizes).toContain(coordinator.gameState.getPrecisionTargetSize());
@@ -767,84 +402,18 @@ describe('GameCoordinator event sequencing', () => {
 
   it('renders HUD metrics before measuring canvas constraints on startup', () => {
     const order: string[] = [];
-    const canvas = document.createElement('canvas');
 
-    const renderer = {
-      setGameState: () => {},
-      adjustCanvasSize: () => { order.push('adjustCanvasSize'); },
-      renderBlocks: () => {},
-      renderPreview: () => {},
-      showGameOver: () => {},
-      getGridIndicesFromClientPosition: () => ({ row: 0, col: 0 })
-    };
-
-    const ui = {
-      setColorInputCount: () => {},
-      setInputColors: () => {},
-      setUndoEnabled: () => {},
-      setRedoEnabled: () => {},
-      addNewGameClickListener: () => {},
-      addApplySettingsListener: () => {},
-      addResetSettingsListener: () => {},
-      addUndoListener: () => {},
-      addRedoListener: () => {},
-      addTogMusicClickListener: () => {},
-      addTogSoundClickListener: () => {},
-      addInputColorsInputListener: () => {},
-      addInputBlockStyleListener: () => {}
-    };
-
-    const page = {
-      canvas,
-      ui,
-      scoreDisplay: { render: () => { order.push('scoreRender'); } },
-      setSessionUIState: () => {},
-      setGameOverSummary: () => {},
-      getCanvasSizeConstraints: () => {
-        order.push('measureConstraints');
-        return { width: 400, height: 300 };
-      },
-      resize: () => {},
-      addPlayAgainClickListener: () => {}
-    };
-
-    const settingsPresenter = {
-      resetToDefaults: () => {},
-      uiAllToSettings: () => {},
-      syncAudioToSettings: () => {},
-      settingsToUI: () => {},
-      uiColorsToSettings: () => {},
-      uiToSettings: () => {}
-    };
-
-    const settings = new GameSettings();
-    settings.modeId = 'sandbox';
-
-    const userPreferences = {
-      isMusicEnabled: true,
-      isSoundEnabled: true,
-      blockStyle: 'Classic',
-      blockColors: ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2'],
-      ensureBlockColorCapacity: () => {}
-    };
-
-    new GameCoordinator(
-      renderer as never,
-      settings,
-      userPreferences as never,
-      settingsPresenter as never,
-      page as never,
-      {
-        eventBus: new GameEventBus(),
-        gameLoopManager: { start: () => {}, stop: () => {} } as never,
-        sessionStorage: { save: () => {}, load: () => null, clear: () => {} } as never,
-        audioController: { applySettings: () => {}, playSoundEffect: () => {} } as never,
-        highScores: { record: () => ({ rank: null, topEntries: [] }) } as never,
-        sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) } as never,
-        autoStartLoop: false,
-        attachBeforeUnloadListener: false
+    createCoordinator({
+      modeId: 'sandbox',
+      renderer: { adjustCanvasSize: () => { order.push('adjustCanvasSize'); } },
+      page: {
+        scoreDisplay: { render: () => { order.push('scoreRender'); } },
+        getCanvasSizeConstraints: () => {
+          order.push('measureConstraints');
+          return { width: 400, height: 300 };
+        }
       }
-    );
+    });
 
     expect(order.indexOf('scoreRender')).toBeGreaterThanOrEqual(0);
     expect(order.indexOf('measureConstraints')).toBeGreaterThanOrEqual(0);

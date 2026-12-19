@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import { createSessionSnapshot } from '@/persistence/sessionsnapshot';
 
 type SandboxConfig = {
@@ -71,15 +72,8 @@ vi.mock('@/core/gamerunner', () => ({
     constructor (...args: unknown[]) {
       state.gameRunnerCtor(...args);
     }
-  }
-}));
 
-vi.mock('@/presentation/settingspresenter', () => ({
-  default: class MockSettingsPresenter {
-    constructor () {}
-    settingsToUI (): void {}
-    uiToSettings (): void {}
-    resetToDefaults (): void {}
+    dispose (): void {}
   }
 }));
 
@@ -93,7 +87,7 @@ vi.mock('@/presentation/preferencespresenter', () => ({
 vi.mock('@/rendering/renderer', () => ({
   default: class MockRenderer {
     constructor () {}
-    setGameState (): void {}
+    setRun (): void {}
     adjustCanvasSize (): void {}
   }
 }));
@@ -182,9 +176,9 @@ describe('Blocks4Gina mode flow integration', () => {
     expect(state.setSessionUIState).toHaveBeenCalledWith('inGame');
     expect(state.gameRunnerCtor).toHaveBeenCalledOnce();
 
-    const [, gameSettings, , , , dependencies] = state.gameRunnerCtor.mock.calls[0];
-    expect((gameSettings as { modeId: string }).modeId).toBe('timed');
-    expect(dependencies).toMatchObject({ skipSessionRestore: true, runSource: 'modeSelect' });
+    const [, runContext, , , dependencies] = state.gameRunnerCtor.mock.calls[0];
+    expect(runContext).toEqual({ modeId: 'timed', source: 'modeSelect', setup: STANDARD_RUN_SETUP });
+    expect((dependencies as { savedState?: unknown }).savedState).toBeUndefined();
   });
 
   it('routes sandbox mode through setup and starts sandbox run with setup source', () => {
@@ -199,14 +193,13 @@ describe('Blocks4Gina mode flow integration', () => {
     expect(state.setSessionUIState).toHaveBeenCalledWith('inGame');
     expect(state.gameRunnerCtor).toHaveBeenCalledOnce();
 
-    const [, gameSettings, , , , dependencies] = state.gameRunnerCtor.mock.calls[0];
-    const settingsShape = gameSettings as { modeId: string, numRows: number, numColumns: number, numBlockTypes: number, clusterStrength: number };
-    expect(settingsShape.modeId).toBe('sandbox');
-    expect(settingsShape.numRows).toBe(8);
-    expect(settingsShape.numColumns).toBe(12);
-    expect(settingsShape.numBlockTypes).toBe(6);
-    expect(settingsShape.clusterStrength).toBe(0.3);
-    expect(dependencies).toMatchObject({ skipSessionRestore: true, runSource: 'sandboxSetup' });
+    const [, runContext, , , dependencies] = state.gameRunnerCtor.mock.calls[0];
+    expect(runContext).toEqual({
+      modeId: 'sandbox',
+      source: 'sandboxSetup',
+      setup: { numRows: 8, numColumns: 12, numBlockTypes: 6, clusterStrength: 0.3 }
+    });
+    expect((dependencies as { savedState?: unknown }).savedState).toBeUndefined();
   });
 
   it('resumes saved run using saved mode and resume source', () => {
@@ -222,9 +215,9 @@ describe('Blocks4Gina mode flow integration', () => {
     expect(state.setSessionUIState).toHaveBeenCalledWith('inGame');
     expect(state.gameRunnerCtor).toHaveBeenCalledOnce();
 
-    const [, gameSettings, , , , dependencies] = state.gameRunnerCtor.mock.calls[0];
-    expect((gameSettings as { modeId: string }).modeId).toBe('sprint');
-    expect(dependencies).toMatchObject({ skipSessionRestore: false, runSource: 'resume' });
+    const [, runContext, , , dependencies] = state.gameRunnerCtor.mock.calls[0];
+    expect(runContext).toMatchObject({ modeId: 'sprint', source: 'resume', setup: { numRows: 2, numColumns: 2, numBlockTypes: 5 } });
+    expect(dependencies).toMatchObject({ savedState: { griddata: [[1, 1], [2, 3]], score: 10 } });
   });
 
   it('refreshes resume visibility when mode select is shown again', () => {

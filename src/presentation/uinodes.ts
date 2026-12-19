@@ -131,34 +131,34 @@ class UINodes {
     return this.div.getBoundingClientRect().height;
   }
 
-  addNewGameClickListener (func: () => void): void {
-    this.cmdNewGame.addEventListener('click', func);
+  addNewGameClickListener (func: () => void, signal?: AbortSignal): void {
+    this.cmdNewGame.addEventListener('click', func, { signal });
   }
 
-  addUndoListener (func: () => void): void {
-    this.cmdUndo.addEventListener('click', func);
+  addUndoListener (func: () => void, signal?: AbortSignal): void {
+    this.cmdUndo.addEventListener('click', func, { signal });
   }
 
-  addRedoListener (func: () => void): void {
-    this.cmdRedo.addEventListener('click', func);
+  addRedoListener (func: () => void, signal?: AbortSignal): void {
+    this.cmdRedo.addEventListener('click', func, { signal });
   }
 
-  addTogMusicClickListener (func: () => void): void {
-    this.togMusic.addEventListener('click', func);
+  addTogMusicClickListener (func: () => void, signal?: AbortSignal): void {
+    this.togMusic.addEventListener('click', func, { signal });
   }
 
-  addTogSoundClickListener (func: () => void): void {
-    this.togSound.addEventListener('click', func);
+  addTogSoundClickListener (func: () => void, signal?: AbortSignal): void {
+    this.togSound.addEventListener('click', func, { signal });
   }
 
-  addInputColorsInputListener (func: () => void): void {
+  addInputColorsInputListener (func: () => void, signal?: AbortSignal): void {
     for (const el of this.inputColors) {
-      el.addEventListener('input', func);
+      el.addEventListener('input', func, { signal });
     }
   }
 
-  addInputBlockStyleListener (func: () => void): void {
-    this.inputBlockStyle.addEventListener('input', func);
+  addInputBlockStyleListener (func: () => void, signal?: AbortSignal): void {
+    this.inputBlockStyle.addEventListener('input', func, { signal });
   }
 
   addApplySettingsListener (func: () => void): void {

@@ -22,8 +22,8 @@ This project is organized around clear module boundaries so gameplay changes do 
 
 ## Current Composition Flow
 
-1. bootstrap creates the HTML interface, settings/prefs presenters, renderer, and session storage.
-2. bootstrap decides whether to start a new run, open sandbox setup, or resume a saved run.
+1. bootstrap creates the HTML interface, prefs presenter, renderer, audio controller, and session storage once.
+2. bootstrap builds an immutable `RunContext` for each new, sandbox, or resumed run, and disposes the previous run first. Only Sandbox uses a custom board; other modes use `STANDARD_RUN_SETUP`.
 3. core game runner delegates orchestration to `GameCoordinator` and frame timing to `GameLoopManager`.
 4. `GameCoordinator` keeps lifecycle ownership while `EndOfRunFinalizer` handles game-over summary/persistence/event emission and `TimedEndHandler` owns timed fast-forward behavior.
 5. `GameState` owns grid mutation/invariants while delegating cascade/precision runtime counters to the mode-runtime helper.

@@ -1,4 +1,5 @@
-import type GameSettings from '@/core/gamesettings';
+import { STANDARD_RUN_SETUP } from '@/core/standardboard';
+import type { RunSetup } from '@/events/events';
 import type UserPreferences from '@/core/userpreferences';
 import type GameState from '@/core/gamestate';
 import type { BlockStyle } from '@/rendering/blockstyle';
@@ -20,24 +21,24 @@ class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly blockCanvases: HTMLCanvasElement[] = [];
-  private readonly gameSettings: GameSettings;
   private readonly prefs: UserPreferences;
   private gameState!: GameState;
+  private setup: Readonly<RunSetup> = STANDARD_RUN_SETUP;
   private blockSize: number = 0;
 
-  constructor (canvas: HTMLCanvasElement, gameSettings: GameSettings, userPreferences: UserPreferences) {
+  constructor (canvas: HTMLCanvasElement, userPreferences: UserPreferences) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.gameSettings = gameSettings;
     this.prefs = userPreferences;
 
-    this.ensureBlockCanvasCapacity(Math.max(this.gameSettings.numBlockTypes, userPreferences.blockColors.length));
+    this.ensureBlockCanvasCapacity(Math.max(this.setup.numBlockTypes, userPreferences.blockColors.length));
 
     this.adjustCanvasSize();
   }
 
-  setGameState (gameState: GameState): void {
+  setRun (gameState: GameState, setup: Readonly<RunSetup>): void {
     this.gameState = gameState;
+    this.setup = setup;
   }
 
   renderBlocks (): void {
@@ -56,8 +57,8 @@ class Renderer {
       this.canvas.height
     );
 
-    for (let row = 0; row < this.gameSettings.numRows; row++) {
-      for (let col = 0; col < this.gameSettings.numColumns; col++) {
+    for (let row = 0; row < this.setup.numRows; row++) {
+      for (let col = 0; col < this.setup.numColumns; col++) {
         const coord = { row, col };
         this.renderBlock(coord);
       }
@@ -79,10 +80,10 @@ class Renderer {
   adjustCanvasSize (constraints?: CanvasSizeConstraints): void {
     const availableWidth = Math.max(120, Math.floor((constraints?.width ?? window.innerWidth) - 4));
     const availableHeight = Math.max(120, Math.floor(constraints?.height ?? window.innerHeight));
-    const heightNormRows = availableHeight / this.gameSettings.numRows;
-    const widthNormCols = availableWidth / this.gameSettings.numColumns;
+    const heightNormRows = availableHeight / this.setup.numRows;
+    const widthNormCols = availableWidth / this.setup.numColumns;
 
-    const AR = this.gameSettings.numRows / this.gameSettings.numColumns;
+    const AR = this.setup.numRows / this.setup.numColumns;
     if (widthNormCols > heightNormRows) {
       // plenty of width, use height as constraint
       this.canvas.height = availableHeight;
@@ -92,7 +93,7 @@ class Renderer {
       this.canvas.width = availableWidth;
       this.canvas.height = this.canvas.width * AR;
     }
-    this.blockSize = this.canvas.width / this.gameSettings.numColumns;
+    this.blockSize = this.canvas.width / this.setup.numColumns;
     if (this.gameState !== undefined) {
       this.gameState.blocksDirty = true;
     }
@@ -112,25 +113,15 @@ class Renderer {
   }
 
   private createOffscrenCanvases (lightStrength: number): void {
-    this.prefs.ensureBlockColorCapacity(this.gameSettings.numBlockTypes);
-    this.ensureBlockCanvasCapacity(this.gameSettings.numBlockTypes);
+    this.prefs.ensureBlockColorCapacity(this.setup.numBlockTypes);
+    this.ensureBlockCanvasCapacity(this.setup.numBlockTypes);
 
-    for (let i = 0; i < this.gameSettings.numBlockTypes; i++) {
+    for (let i = 0; i < this.setup.numBlockTypes; i++) {
       const canvas = this.blockCanvases[i];
       const color = this.prefs.blockColors[i] ?? '#888888';
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
         this.drawBlockStyle(ctx, color, this.prefs.blockStyle, lightStrength);
-
-        if (this.gameSettings.blockLabels) {
-          const fontFamily = 'Arial'; // Font family
-          ctx.font = `${MAXBLOCKSIZE / 2}px ${fontFamily}`;
-          ctx.fillStyle = 'black';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const lbl = String.fromCharCode('A'.charCodeAt(0) + i);
-          ctx.fillText(`${lbl}`, MAXBLOCKSIZE / 2, MAXBLOCKSIZE / 2);
-        }
       }
     }
   }
