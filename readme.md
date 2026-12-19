@@ -13,7 +13,8 @@ Gina was playing blocks at 1001games, I thought the game was ugly and it would b
 ## Project Structure
 
 - src/bootstrap: entrypoint, mode-select flow, and resume wiring.
-- src/core: game rules/state/loop orchestration plus extracted coordinator helpers.
+- src/core: game rules, modes, and state.
+- src/run: orchestration of one play-through.
 - src/presentation: overlays, HUD, and UI controls.
 - src/rendering: canvas renderer and block styles.
 - src/persistence: high scores and versioned session snapshot translation.
