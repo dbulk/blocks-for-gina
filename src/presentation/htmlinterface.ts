@@ -98,8 +98,8 @@ class HTMLInterface {
     this.startOverlay.addStartClickListener(func);
   }
 
-  addPlayAgainClickListener (func: () => void): void {
-    this.gameOverOverlay.addPlayAgainClickListener(func);
+  addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
+    this.gameOverOverlay.addPlayAgainClickListener(func, signal);
   }
 
   setGameOverSummary (

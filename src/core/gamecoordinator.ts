@@ -1,19 +1,17 @@
 import GameState from '@/core/gamestate';
 import TimedEndHandler from '@/core/timedendhandler';
 import GameLoopManager from '@/core/gameloopmanager';
-import { CLASSIC_RUN_CONFIG } from '@/core/classicconfig';
 import EndOfRunFinalizer from '@/core/endofrunfinalizer';
 import { shouldEndGameForMode } from '@/core/moderules';
-import AudioController from '@/audio/audiocontroller';
+import type AudioController from '@/audio/audiocontroller';
 import GameEventBus from '@/events/eventbus';
 import ScoreBoard from '@/persistence/scoreboard';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
-import type { BlocksPoppedEvent, GameStartedEvent, ModeRulesAppliedEvent, ModeSelectedEvent, RunContext, RunSetup, RunSource } from '@/events/events';
-import type GameSettings from '@/core/gamesettings';
+import type { BlocksPoppedEvent, GameStartedEvent, ModeRulesAppliedEvent, ModeSelectedEvent, RunContext } from '@/events/events';
+import type { GameStateSnapshot } from '@/core/gamestate';
 import type UserPreferences from '@/core/userpreferences';
 import type HTMLInterface from '@/presentation/htmlinterface';
-import type SettingsPresenter from '@/presentation/settingspresenter';
 import type Renderer from '@/rendering/renderer';
 
 const MOVERATE = 0.15;
@@ -21,33 +19,30 @@ const GAME_OVER_FADE_STEP = 3;
 const CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE = 3;
 
 interface GameCoordinatorDependencies {
+  audioController: AudioController
+  savedState?: GameStateSnapshot
   eventBus?: GameEventBus
   gameLoopManager?: GameLoopManager
   sessionStorage?: SessionStorage
-  audioController?: AudioController
   highScores?: LocalHighScores
   sandboxBest?: LocalSandboxBest
   autoStartLoop?: boolean
   attachBeforeUnloadListener?: boolean
-  skipSessionRestore?: boolean
-  runSource?: RunSource
 }
 
 class GameCoordinator {
   renderer: Renderer;
-  settings: GameSettings;
   private readonly prefs: UserPreferences;
   gameState: GameState;
   canvas: HTMLCanvasElement;
   private readonly page: HTMLInterface;
-  private readonly settingsPresenter: SettingsPresenter;
   scoreBoard: ScoreBoard;
   private readonly audioController: AudioController;
   gameOverAnimationState = 0;
   private animationLoopRunning: boolean = false;
   private hasShownGameOverSummary: boolean = false;
-  private activeRunContext: RunContext | null = null;
-  private readonly runSource: RunSource;
+  private readonly runContext: RunContext;
+  private readonly teardown = new AbortController();
   private precisionNeedsNewTarget: boolean = false;
   private cascadeAutoWavePending: boolean = false;
   private cascadeAutoWaveMinClusterSize: number = CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE;
@@ -58,26 +53,21 @@ class GameCoordinator {
   private readonly sessionStorage: SessionStorage;
   private readonly endOfRunFinalizer: EndOfRunFinalizer;
   private readonly timedEndHandler: TimedEndHandler;
-  private readonly soundEffectSrc = new URL('../assets/audio/pop.wav', import.meta.url).href;
-  private readonly musicSrc = new URL('../assets/audio/music.mp3', import.meta.url).href;
 
   constructor (
     renderer: Renderer,
-    settings: GameSettings,
+    runContext: RunContext,
     userPreferences: UserPreferences,
-    settingsPresenter: SettingsPresenter,
     page: HTMLInterface,
-    dependencies: GameCoordinatorDependencies = {}
+    dependencies: GameCoordinatorDependencies
   ) {
     this.renderer = renderer;
-    this.settings = settings;
+    this.runContext = runContext;
     this.prefs = userPreferences;
-    this.settingsPresenter = settingsPresenter;
-    this.runSource = dependencies.runSource ?? 'modeSelect';
     this.eventBus = dependencies.eventBus ?? new GameEventBus();
     this.gameLoopManager = dependencies.gameLoopManager ?? new GameLoopManager();
     this.sessionStorage = dependencies.sessionStorage ?? new SessionStorage();
-    this.audioController = dependencies.audioController ?? new AudioController(this.soundEffectSrc, this.musicSrc);
+    this.audioController = dependencies.audioController;
     this.gameState = new GameState(() => {});
     this.scoreBoard = new ScoreBoard(this.gameState, page.scoreDisplay);
     this.timedEndHandler = new TimedEndHandler(this.scoreBoard);
@@ -96,23 +86,22 @@ class GameCoordinator {
     this.canvas = page.canvas;
     this.page.setSessionUIState('inGame');
 
-    this.newGame();
+    this.startRun(dependencies.savedState);
     this.attachListeners();
-
-    if (!(dependencies.skipSessionRestore ?? false)) {
-      this.deserialize();
-    }
     this.setAudioState();
     if (dependencies.autoStartLoop ?? true) {
       this.gameLoopManager.start(this.gameLoop.bind(this));
     }
-
-    if (!this.gameState.hasMoreMoves()) {
-      this.newGame();
-    }
     if (dependencies.attachBeforeUnloadListener ?? true) {
-      window.addEventListener('beforeunload', this.serialize.bind(this));
+      window.addEventListener('beforeunload', () => { this.serialize(); }, { signal: this.teardown.signal });
     }
+  }
+
+  /** Detaches this run from the shared page. A disposed run never reacts to input, draws, or saves again. */
+  dispose (): void {
+    this.teardown.abort();
+    this.gameLoopManager.stop();
+    this.audioController.pauseMusic();
   }
 
   private registerEventListeners (): void {
@@ -121,47 +110,37 @@ class GameCoordinator {
     });
   }
 
-  private newGame (): void {
-    this.prefs.ensureBlockColorCapacity(this.settings.numBlockTypes);
-    this.page.ui.setColorInputCount(this.settings.numBlockTypes);
+  private startRun (savedState?: GameStateSnapshot): void {
+    const { runContext } = this;
+    const { setup, modeId } = runContext;
+    this.prefs.ensureBlockColorCapacity(setup.numBlockTypes);
+    this.page.ui.setColorInputCount(setup.numBlockTypes);
     this.page.ui.setInputColors(this.prefs.blockColors);
-
-    const runSetup = this.getRunSetup();
-    this.settings.numRows = runSetup.numRows;
-    this.settings.numColumns = runSetup.numColumns;
-    this.settings.numBlockTypes = runSetup.numBlockTypes;
-    const runContext: RunContext = {
-      modeId: this.settings.modeId,
-      source: this.runSource,
-      setup: runSetup
-    };
-    this.activeRunContext = runContext;
 
     const modeSelectedEvent: ModeSelectedEvent = {
       type: 'modeSelected',
-      modeId: runContext.modeId
+      modeId
     };
     this.eventBus.emit('modeSelected', modeSelectedEvent);
 
     this.page.setSessionUIState('inGame');
-    this.renderer.setGameState(this.gameState);
-    this.gameState.setGravityDirection(this.getGravityDirectionForMode(runContext.modeId));
-    this.gameState.initializeGrid(runSetup.numRows, runSetup.numColumns, runSetup.numBlockTypes, runSetup.clusterStrength);
-    this.gameState.resetClock();
-    this.gameState.resetScore();
-    this.gameState.resetRoundStats();
-    this.gameState.resetModeRuntimeStats();
-    this.gameState.resetUndo();
-    if (runContext.modeId === 'precision') {
-      this.ensurePrecisionTargetAvailable(true);
-      this.precisionNeedsNewTarget = false;
-    } else {
-      this.precisionNeedsNewTarget = false;
+    this.renderer.setRun(this.gameState, setup);
+    this.gameState.setGravityDirection(this.getGravityDirectionForMode(modeId));
+    this.resetGameState();
+    if (savedState !== undefined) {
+      this.gameState.deserialize(savedState);
     }
+    if (!this.gameState.hasMoreMoves()) {
+      this.resetGameState();
+    }
+    if (modeId === 'precision') {
+      this.ensurePrecisionTargetAvailable(savedState === undefined);
+    }
+    this.precisionNeedsNewTarget = false;
     this.cascadeAutoWavePending = false;
     this.cascadeAutoWaveMinClusterSize = CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE;
     this.timedEndHandler.reset();
-    this.scoreBoard.update(runContext.modeId);
+    this.scoreBoard.update(modeId);
     this.renderer.adjustCanvasSize(this.page.getCanvasSizeConstraints());
     this.page.resize();
     this.gameOverAnimationState = 0;
@@ -170,33 +149,30 @@ class GameCoordinator {
 
     const event: GameStartedEvent = {
       type: 'gameStarted',
-      rows: runSetup.numRows,
-      columns: runSetup.numColumns,
-      blockTypes: runSetup.numBlockTypes,
-      modeId: runContext.modeId,
+      rows: setup.numRows,
+      columns: setup.numColumns,
+      blockTypes: setup.numBlockTypes,
+      modeId,
       runContext
     };
     this.eventBus.emit('gameStarted', event);
 
     const modeRulesAppliedEvent: ModeRulesAppliedEvent = {
       type: 'modeRulesApplied',
-      modeId: runContext.modeId,
+      modeId,
       runContext
     };
     this.eventBus.emit('modeRulesApplied', modeRulesAppliedEvent);
   }
 
-  private getRunSetup (): RunSetup {
-    if (this.settings.modeId === 'classic') {
-      return CLASSIC_RUN_CONFIG;
-    }
-
-    return {
-      numRows: this.settings.numRows,
-      numColumns: this.settings.numColumns,
-      numBlockTypes: this.settings.numBlockTypes,
-      clusterStrength: this.settings.clusterStrength
-    };
+  private resetGameState (): void {
+    const { setup } = this.runContext;
+    this.gameState.initializeGrid(setup.numRows, setup.numColumns, setup.numBlockTypes, setup.clusterStrength);
+    this.gameState.resetClock();
+    this.gameState.resetScore();
+    this.gameState.resetRoundStats();
+    this.gameState.resetModeRuntimeStats();
+    this.gameState.resetUndo();
   }
 
   private getGravityDirectionForMode (modeId: string): 'down' | 'up' {
@@ -219,12 +195,7 @@ class GameCoordinator {
       this.gameState.blocksDirty = false;
     }
 
-    const activeRunContext = this.activeRunContext ?? {
-      modeId: this.settings.modeId,
-      source: this.runSource,
-      setup: this.getRunSetup()
-    };
-    const modeId = activeRunContext.modeId;
+    const { modeId } = this.runContext;
 
     if (modeId === 'cascade' && !this.gameState.animating && this.cascadeAutoWavePending) {
       const nextMultiplier = this.gameState.getCascadeCurrentChainDepth() + 1;
@@ -256,7 +227,7 @@ class GameCoordinator {
     }
 
     if (modeId === 'infinite') {
-      this.gameState.refillNullBlocksFromTop(activeRunContext.setup.numBlockTypes);
+      this.gameState.refillNullBlocksFromTop(this.runContext.setup.numBlockTypes);
     }
     const hasMoreMoves = this.gameState.hasMoreMoves();
     const isGameOver = shouldEndGameForMode(modeId, this.gameState, hasMoreMoves);
@@ -288,7 +259,7 @@ class GameCoordinator {
       if (!this.hasShownGameOverSummary) {
         this.endOfRunFinalizer.finalize({
           modeId,
-          runContext: activeRunContext,
+          runContext: this.runContext,
           gameState: this.gameState,
           clockText: this.getClockText()
         });
@@ -299,7 +270,7 @@ class GameCoordinator {
   }
 
   private animationLoop (startTime: number): void {
-    if (!this.gameState.animating) {
+    if (this.teardown.signal.aborted || !this.gameState.animating) {
       this.animationLoopRunning = false;
       return;
     }
@@ -314,7 +285,7 @@ class GameCoordinator {
     }
 
     this.renderer.renderBlocks();
-    this.scoreBoard.update(this.activeRunContext?.modeId ?? this.settings.modeId);
+    this.scoreBoard.update(this.runContext.modeId);
     if (turnItOff) {
       this.gameState.animating = false;
       this.gameState.blocksDirty = true;
@@ -325,20 +296,21 @@ class GameCoordinator {
   }
 
   private attachListeners (): void {
+    const { signal } = this.teardown;
     this.canvas.addEventListener('pointermove', (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') {
         return;
       }
       const coord = this.renderer.getGridIndicesFromClientPosition(event.clientX, event.clientY);
       this.gameState.updateSelection(coord);
-    });
+    }, { signal });
     this.canvas.addEventListener('pointerup', (event: PointerEvent) => {
       const previousMoves = this.gameState.getTotalMoves();
       const previousBlocksPopped = this.gameState.getBlocksPopped();
       const coord = this.renderer.getGridIndicesFromClientPosition(event.clientX, event.clientY);
       this.gameState.updateSelection(coord);
 
-      const activeModeId = this.activeRunContext?.modeId ?? this.settings.modeId;
+      const activeModeId = this.runContext.modeId;
       if (activeModeId === 'precision') {
         const selectedClusterSize = this.gameState.getNumBlocksToPop();
         if (selectedClusterSize === this.gameState.getPrecisionTargetSize()) {
@@ -383,69 +355,72 @@ class GameCoordinator {
       if (event.pointerType !== 'mouse') {
         this.gameState.clearSelectionTarget();
       }
-    });
+    }, { signal });
     this.canvas.addEventListener('pointerleave', () => {
       this.gameState.updateSelection({ row: -1, col: -1 });
-    });
+    }, { signal });
     this.canvas.addEventListener('pointercancel', () => {
       this.gameState.updateSelection({ row: -1, col: -1 });
-    });
+    }, { signal });
 
     this.page.ui.addNewGameClickListener(
       () => {
         this.returnToModeSelect();
-      }
+      },
+      signal
     );
 
     this.page.addPlayAgainClickListener(() => {
       this.returnToModeSelect();
-    });
+    }, signal);
 
     this.page.ui.addUndoListener(
       () => {
         this.gameState.undo();
-      }
+      },
+      signal
     );
 
     this.page.ui.addRedoListener(
       () => {
         this.gameState.redo();
-      }
+      },
+      signal
     );
 
     this.page.ui.addTogMusicClickListener(() => {
       this.prefs.isMusicEnabled = this.page.ui.getTogMusic();
       this.prefs.save();
       this.setAudioState();
-    });
+    }, signal);
 
     this.page.ui.addTogSoundClickListener(() => {
       this.prefs.isSoundEnabled = this.page.ui.getTogSound();
       this.prefs.save();
       this.setAudioState();
-    });
+    }, signal);
 
     this.page.ui.addInputColorsInputListener(() => {
       const colors: string[] = [];
       this.page.ui.getInputColors(colors);
-      this.prefs.blockColors = colors;
+      // only the swatches in use are visible; keep the rest of the palette
+      this.prefs.blockColors = [...colors, ...this.prefs.blockColors.slice(colors.length)];
       this.prefs.save();
-      this.settings.numBlockTypes = colors.length;
       this.gameState.blocksDirty = true;
-    });
+    }, signal);
 
     this.page.ui.addInputBlockStyleListener(() => {
       this.prefs.blockStyle = this.page.ui.getInputBlockStyle();
       this.prefs.save();
       this.gameState.blocksDirty = true;
-    });
+    }, signal);
   }
 
   private returnToModeSelect (): void {
     if (!this.hasShownGameOverSummary) {
       this.serialize();
     }
-    this.gameLoopManager.stop();
+    this.dispose();
     this.page.setSessionUIState('modeSelect');
   }
 
@@ -488,37 +463,13 @@ class GameCoordinator {
   }
 
   serialize (): void {
-    const activeRunContext = this.activeRunContext ?? {
-      modeId: this.settings.modeId,
-      source: this.runSource,
-      setup: this.getRunSetup()
-    };
-    const isRunOver = this.hasShownGameOverSummary || shouldEndGameForMode(activeRunContext.modeId, this.gameState, this.gameState.hasMoreMoves());
+    const { modeId, setup } = this.runContext;
+    const isRunOver = this.hasShownGameOverSummary || shouldEndGameForMode(modeId, this.gameState, this.gameState.hasMoreMoves());
     if (isRunOver) {
       this.sessionStorage.clear();
       return;
     }
-    this.sessionStorage.save(this.gameState.serialize(), this.settings.serialize());
-  }
-
-  deserialize (): void {
-    const snapshot = this.sessionStorage.load();
-    if (snapshot === null) {
-      return;
-    }
-
-    this.settings.deserialize(snapshot.settings as Parameters<typeof this.settings.deserialize>[0]);
-    this.settingsPresenter.settingsToUI();
-    this.gameState.setGravityDirection(this.getGravityDirectionForMode(this.settings.modeId));
-    this.gameState.deserialize(snapshot.state as Parameters<typeof this.gameState.deserialize>[0]);
-    this.timedEndHandler.reset();
-    if (this.settings.modeId === 'precision') {
-      this.ensurePrecisionTargetAvailable(false);
-    }
-    this.scoreBoard.update(this.settings.modeId);
-    this.setAudioState();
-    this.renderer.adjustCanvasSize(this.page.getCanvasSizeConstraints());
-    this.page.resize();
+    this.sessionStorage.save(this.gameState.serialize(), { ...setup, modeId });
   }
 }
 

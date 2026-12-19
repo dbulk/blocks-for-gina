@@ -128,8 +128,8 @@ class GameOverOverlayView {
     this.renderLeaderboard(highScores, rank);
   }
 
-  addPlayAgainClickListener (func: () => void): void {
-    this.playAgainButton.addEventListener('click', func);
+  addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
+    this.playAgainButton.addEventListener('click', func, { signal });
   }
 
   private createMetricCell (labelText: string): HTMLSpanElement {

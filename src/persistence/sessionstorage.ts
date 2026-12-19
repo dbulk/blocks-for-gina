@@ -1,8 +1,7 @@
 const TIMED_MODE_DURATION_SECONDS = 60;
 
 import type { GameStateSnapshot } from '@/core/gamestate';
-import type { GameSettingsSnapshot } from '@/core/gamesettings';
-import { createSessionSnapshot, normalizePersistedModeId, translateStoredSessionSnapshot, type SessionSnapshot } from '@/persistence/sessionsnapshot';
+import { createSessionSnapshot, normalizePersistedModeId, translateStoredSessionSnapshot, type GameSettingsSnapshot, type SessionSnapshot } from '@/persistence/sessionsnapshot';
 
 class SessionStorage {
   private readonly storageKey: string;

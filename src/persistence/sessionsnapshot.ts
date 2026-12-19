@@ -1,5 +1,13 @@
 import type { GameStateSnapshot } from '@/core/gamestate';
-import type { GameSettingsSnapshot } from '@/core/gamesettings';
+
+// Field names are part of the stored version 2 format.
+interface GameSettingsSnapshot {
+  numColumns: number
+  numRows: number
+  numBlockTypes: number
+  clusterStrength: number
+  modeId?: string
+}
 
 interface SessionSnapshot {
   version: number
@@ -45,13 +53,17 @@ const isGameSettingsSnapshot = (value: unknown): value is GameSettingsSnapshot =
   );
 };
 
+const isGrid = (value: unknown): boolean => (
+  Array.isArray(value) && value.length > 0 && value.every((row) => Array.isArray(row) && row.length > 0)
+);
+
 const isGameStateSnapshot = (value: unknown): value is GameStateSnapshot => {
   if (value === null || typeof value !== 'object') {
     return false;
   }
 
   const candidate = value as Partial<GameStateSnapshot>;
-  return Array.isArray(candidate.griddata) && typeof candidate.score === 'number' && typeof candidate.serializedGameDuration === 'number';
+  return isGrid(candidate.griddata) && typeof candidate.score === 'number' && typeof candidate.serializedGameDuration === 'number';
 };
 
 const isSessionSnapshot = (value: unknown): value is SessionSnapshot => {
@@ -84,4 +96,4 @@ const translateStoredSessionSnapshot = (value: unknown): SessionSnapshot | null 
 };
 
 export { CURRENT_SESSION_VERSION, createSessionSnapshot, normalizePersistedModeId, translateStoredSessionSnapshot };
-export type { SessionSnapshot };
+export type { GameSettingsSnapshot, SessionSnapshot };
