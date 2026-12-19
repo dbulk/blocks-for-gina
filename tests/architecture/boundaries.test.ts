@@ -15,7 +15,7 @@ const forbiddenImportsByLayer = [
 ];
 
 const getCoreFiles = (): string[] =>
-  readdirSync(coreDir)
+  (readdirSync(coreDir, { recursive: true }) as string[])
     .filter((name) => name.endsWith('.ts'))
     .filter((name) => !allowedCoreExceptions.has(name));
 

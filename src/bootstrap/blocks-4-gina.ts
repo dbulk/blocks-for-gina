@@ -4,7 +4,7 @@ import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import AudioController from '@/audio/audiocontroller';
 import UserPreferences from '@/core/userpreferences';
 import PreferencesPresenter from '@/presentation/preferencespresenter';
-import { getDefaultModeRegistry } from '@/core/moderegistry';
+import { GAME_MODES, getMode } from '@/core/modes';
 import Renderer from '@/rendering/renderer';
 import SessionStorage from '@/persistence/sessionstorage';
 import type { GameStateSnapshot } from '@/core/gamestate';
@@ -19,8 +19,7 @@ class Blocks4Gina extends HTMLElement {
     const page = new HTMLInterface(shadow);
     const canvas = page.canvas;
     const ui = page.ui;
-    const modeRegistry = getDefaultModeRegistry();
-    page.setAvailableModes(modeRegistry.list());
+    page.setAvailableModes(GAME_MODES);
     const prefs = new UserPreferences();
     const prefsPresenter = new PreferencesPresenter(prefs, ui);
     prefsPresenter.prefsToUI();
@@ -79,8 +78,11 @@ class Blocks4Gina extends HTMLElement {
       resumeGame();
     });
 
+    let customModeId = 'sandbox';
+
     page.addModeSelectListener((modeId: string) => {
-      if (modeId === 'sandbox') {
+      if (getMode(modeId).setup === 'custom') {
+        customModeId = modeId;
         page.setSessionUIState('sandboxSetup');
       } else {
         startRun({ modeId, source: 'modeSelect', setup: STANDARD_RUN_SETUP });
@@ -88,7 +90,7 @@ class Blocks4Gina extends HTMLElement {
     });
 
     page.addSandboxStartListener((config) => {
-      startRun({ modeId: 'sandbox', source: 'sandboxSetup', setup: { ...config } });
+      startRun({ modeId: customModeId, source: 'sandboxSetup', setup: { ...config } });
     });
 
     page.addSandboxBackListener(() => {

@@ -124,7 +124,7 @@ describe('HudPresenter', () => {
     expect(mode?.value).toBe('Timed');
     expect(time?.label).toBe('Time Left');
     expect(time?.visible).toBe(true);
-    expect(movesMetric?.visible).toBe(false);
+    expect(movesMetric).toBeUndefined();
   });
 
   it('shows sprint mode with remaining moves and hides time', () => {
@@ -139,7 +139,7 @@ describe('HudPresenter', () => {
     expect(mode?.value).toBe('Sprint');
     expect(movesMetric?.label).toBe('Moves Left');
     expect(movesMetric?.visible).toBe(true);
-    expect(time?.visible).toBe(false);
+    expect(time).toBeUndefined();
   });
 
   it('shows warning tone on sprint moves when budget nearly exhausted', () => {
@@ -167,8 +167,8 @@ describe('HudPresenter', () => {
     const moves = metrics.find((m) => m.key === 'moves');
 
     expect(mode?.value).toBe('Infinite');
-    expect(time?.visible).toBe(false);
-    expect(moves?.visible).toBe(false);
+    expect(time).toBeUndefined();
+    expect(moves).toBeUndefined();
   });
 
   it('shows cascade chain metrics', () => {

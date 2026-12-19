@@ -3,59 +3,43 @@
 This is the canonical guide for adding a new game mode.
 Reference this document from other docs instead of duplicating mode-extension checklists.
 
-## Scope
+## How Modes Work
 
-Use this guide when a change introduces a new mode id, mode-specific rules, or mode-specific summary behavior.
+Each mode is one `GameMode` object (`src/core/modes/mode.ts`), built with `defineMode` and listed in `src/core/modes/index.ts`.
+`defineMode` fills in Classic rules, so a mode states only what differs.
+Nothing outside `src/core/modes/` should compare mode ids. If other code needs to know something about a mode, add a field.
 
-## Core Contracts
+| Field | Default | Purpose |
+|---|---|---|
+| `id`, `name`, `description` | required | Identity and menu text |
+| `implemented` | `true` | `false` shows the mode disabled in the menu |
+| `competitive` | `true` | Leaderboard if true, personal best if false |
+| `gravity` | `'down'` | Direction blocks settle |
+| `setup` | `'standard'` | `'custom'` opens the board setup screen first |
+| `isOver(state, hasMoreMoves)` | no moves left | End rule |
+| `isResumable(saved)` | always | Whether a saved run can be offered for resume |
+| `hudMetrics(state)` | elapsed time | Metrics besides mode, blocks and score |
+| `summary` | "Game Over" | Title, move format, hidden cards |
+| `createBehavior(context)` | plain popping | Per-run logic |
 
-- Mode metadata contract: register in `src/core/moderegistry.ts`.
-- End condition rule hook: register in `src/core/moderules.ts` via `registerModeEndRuleHook`.
-- Summary hook: register in `src/core/modesummaryhooks.ts` via `registerModeSummaryHooks`.
+## Per-Run Behavior
 
-## Registration Checklist
+Extend `DefaultBehavior` when a mode does more than pop blocks. A new instance is created for each run, so run state belongs in its fields.
 
-1. Add mode metadata in `createDefaultModeRegistry()`:
-- `id`, `name`, `description`
-- `implemented`
-- `competitive`
+- `onStart(resumed)`: the board is ready.
+- `onPop()`: the player clicked the current selection. Return the number of blocks popped.
+- `onTick()`: every frame, before the end rule is checked.
+- `onEnding()`: every frame once the run is over. Return `true` to hold back the summary.
 
-2. Add mode end condition hook:
-- `registerModeEndRuleHook('<mode-id>', (gameState, hasMoreMoves) => boolean)`
+Call `context.reportAutoPop(size)` when the mode pops blocks by itself.
+State that must survive save and undo belongs in `src/core/gamemoderuntime.ts`, not in the behavior.
 
-3. Add summary hooks (optional but recommended):
-- `title`
-- `hideBlocksRemaining`
-- `formatMoves(totalMoves)`
+## Adding a Mode
 
-4. Confirm mode appears in mode select and starts correctly.
-
-## Test Template For Mode PRs
-
-Add/extend tests to cover:
-
-- Registry contract:
-- mode present in default registry
-- competitive/implemented flags correct
-
-- Rule hook:
-- mode end condition boundary checks
-
-- Summary hook:
-- title and metric formatting for game-over summary
-
-- Integration flow:
-- mode select -> run start
-- run end -> summary displayed
-
-## PR Checklist Snippet
-
-- [ ] Added metadata in mode registry
-- [ ] Added mode end-rule hook
-- [ ] Added summary hooks (or documented defaults)
-- [ ] Added/updated unit tests
-- [ ] Added/updated integration flow test
-- [ ] `npm test` and `npm run build` pass
+1. Create `src/core/modes/<id>.ts`, or define it inline in `index.ts` if it only changes a field or two.
+2. Add it to `GAME_MODES` in menu order.
+3. Add tests in `tests/core/modes/` for the end rule, HUD metrics and behavior.
+4. When renaming a mode id, add the old id to `src/core/modes/modeid.ts` so saves and scores still load.
 
 ## Related Docs
 

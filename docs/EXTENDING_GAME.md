@@ -9,12 +9,12 @@
 5. Add persistence updates only if data must survive sessions.
 6. Add tests in tests/ matching affected layer(s).
 
-## Add a New Game Mode (Planned)
+## Add a New Game Mode
 
 Use the canonical mode guide: `docs/MODE_EXTENSION_API.md`.
 
 Quick flow:
-1. Register mode metadata and hooks using the contracts in the canonical guide.
+1. Define the mode in `src/core/modes/` and list it in `index.ts`.
 2. Keep mode-specific logic in core and avoid presentation-layer rule branching.
 3. Add mode-focused unit and integration tests listed in the canonical guide.
 

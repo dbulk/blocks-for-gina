@@ -1,4 +1,4 @@
-import type { HudMetric } from './hudmetric';
+import type { HudMetric } from '@/core/hudmetric';
 
 interface MetricNodes {
   card: HTMLDivElement

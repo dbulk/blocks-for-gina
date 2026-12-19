@@ -1,8 +1,8 @@
 import GameState from '@/core/gamestate';
-import TimedEndHandler from '@/core/timedendhandler';
+import formatDuration from '@/core/formatduration';
+import { getMode } from '@/core/modes';
 import GameLoopManager from '@/core/gameloopmanager';
 import EndOfRunFinalizer from '@/core/endofrunfinalizer';
-import { shouldEndGameForMode } from '@/core/moderules';
 import type AudioController from '@/audio/audiocontroller';
 import GameEventBus from '@/events/eventbus';
 import ScoreBoard from '@/persistence/scoreboard';
@@ -10,13 +10,13 @@ import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
 import type { BlocksPoppedEvent, GameStartedEvent, ModeRulesAppliedEvent, ModeSelectedEvent, RunContext } from '@/events/events';
 import type { GameStateSnapshot } from '@/core/gamestate';
+import type { GameMode, ModeBehavior } from '@/core/modes/mode';
 import type UserPreferences from '@/core/userpreferences';
 import type HTMLInterface from '@/presentation/htmlinterface';
 import type Renderer from '@/rendering/renderer';
 
 const MOVERATE = 0.15;
 const GAME_OVER_FADE_STEP = 3;
-const CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE = 3;
 
 interface GameCoordinatorDependencies {
   audioController: AudioController
@@ -43,16 +43,14 @@ class GameCoordinator {
   private hasShownGameOverSummary: boolean = false;
   private readonly runContext: RunContext;
   private readonly teardown = new AbortController();
-  private precisionNeedsNewTarget: boolean = false;
-  private cascadeAutoWavePending: boolean = false;
-  private cascadeAutoWaveMinClusterSize: number = CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE;
+  private readonly mode: GameMode;
+  private readonly behavior: ModeBehavior;
   private readonly highScores: LocalHighScores;
   private readonly sandboxBest: LocalSandboxBest;
   private readonly eventBus: GameEventBus;
   private readonly gameLoopManager: GameLoopManager;
   private readonly sessionStorage: SessionStorage;
   private readonly endOfRunFinalizer: EndOfRunFinalizer;
-  private readonly timedEndHandler: TimedEndHandler;
 
   constructor (
     renderer: Renderer,
@@ -70,7 +68,12 @@ class GameCoordinator {
     this.audioController = dependencies.audioController;
     this.gameState = new GameState(() => {});
     this.scoreBoard = new ScoreBoard(this.gameState, page.scoreDisplay);
-    this.timedEndHandler = new TimedEndHandler(this.scoreBoard);
+    this.mode = getMode(runContext.modeId);
+    this.behavior = this.mode.createBehavior({
+      gameState: this.gameState,
+      setup: runContext.setup,
+      reportAutoPop: (clusterSize) => { this.emitBlocksPopped(clusterSize); }
+    });
     this.highScores = dependencies.highScores ?? new LocalHighScores();
     this.sandboxBest = dependencies.sandboxBest ?? new LocalSandboxBest();
     this.endOfRunFinalizer = new EndOfRunFinalizer({
@@ -125,7 +128,7 @@ class GameCoordinator {
 
     this.page.setSessionUIState('inGame');
     this.renderer.setRun(this.gameState, setup);
-    this.gameState.setGravityDirection(this.getGravityDirectionForMode(modeId));
+    this.gameState.setGravityDirection(this.mode.gravity);
     this.resetGameState();
     if (savedState !== undefined) {
       this.gameState.deserialize(savedState);
@@ -133,13 +136,7 @@ class GameCoordinator {
     if (!this.gameState.hasMoreMoves()) {
       this.resetGameState();
     }
-    if (modeId === 'precision') {
-      this.ensurePrecisionTargetAvailable(savedState === undefined);
-    }
-    this.precisionNeedsNewTarget = false;
-    this.cascadeAutoWavePending = false;
-    this.cascadeAutoWaveMinClusterSize = CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE;
-    this.timedEndHandler.reset();
+    this.behavior.onStart(savedState !== undefined);
     this.scoreBoard.update(modeId);
     this.renderer.adjustCanvasSize(this.page.getCanvasSizeConstraints());
     this.page.resize();
@@ -175,8 +172,14 @@ class GameCoordinator {
     this.gameState.resetUndo();
   }
 
-  private getGravityDirectionForMode (modeId: string): 'down' | 'up' {
-    return modeId === 'antigravity' ? 'up' : 'down';
+  private emitBlocksPopped (clusterSize: number): void {
+    const event: BlocksPoppedEvent = {
+      type: 'blocksPopped',
+      clusterSize,
+      totalScore: this.gameState.getScore(),
+      remainingBlocks: this.gameState.getNumBlocksRemaining()
+    };
+    this.eventBus.emit('blocksPopped', event);
   }
 
   private gameLoop (): void {
@@ -197,49 +200,11 @@ class GameCoordinator {
 
     const { modeId } = this.runContext;
 
-    if (modeId === 'cascade' && !this.gameState.animating && this.cascadeAutoWavePending) {
-      const nextMultiplier = this.gameState.getCascadeCurrentChainDepth() + 1;
-      const popped = this.gameState.popLargestCluster({
-        countMove: false,
-        scoreMultiplier: nextMultiplier,
-        minClusterSize: this.cascadeAutoWaveMinClusterSize
-      });
-      if (popped > 0) {
-        this.gameState.recordCascadeWave(popped, nextMultiplier);
-        const poppedEvent: BlocksPoppedEvent = {
-          type: 'blocksPopped',
-          clusterSize: popped,
-          totalScore: this.gameState.getScore(),
-          remainingBlocks: this.gameState.getNumBlocksRemaining()
-        };
-        this.eventBus.emit('blocksPopped', poppedEvent);
-      }
-      this.cascadeAutoWavePending = false;
-    }
-
-    if (modeId === 'precision' && !this.gameState.animating && this.precisionNeedsNewTarget) {
-      this.ensurePrecisionTargetAvailable(true);
-      this.precisionNeedsNewTarget = false;
-    }
-
-    if (modeId === 'precision' && !this.gameState.animating && !this.precisionNeedsNewTarget) {
-      this.ensurePrecisionTargetAvailable(false);
-    }
-
-    if (modeId === 'infinite') {
-      this.gameState.refillNullBlocksFromTop(this.runContext.setup.numBlockTypes);
-    }
-    const hasMoreMoves = this.gameState.hasMoreMoves();
-    const isGameOver = shouldEndGameForMode(modeId, this.gameState, hasMoreMoves);
-    const shouldDelayTimedGameOverSummary = this.timedEndHandler.advance({
-      modeId,
-      hasMoreMoves,
-      isGameOver,
-      gameState: this.gameState
-    });
+    this.behavior.onTick();
+    const isGameOver = this.mode.isOver(this.gameState, this.gameState.hasMoreMoves());
+    const holdSummary = isGameOver && this.behavior.onEnding();
 
     if (!isGameOver) {
-      this.timedEndHandler.reset();
       this.scoreBoard.update(modeId);
       if (this.hasShownGameOverSummary) {
         this.page.setSessionUIState('inGame');
@@ -253,7 +218,7 @@ class GameCoordinator {
       // show game over screen (todo: break out of the loop, but need a way to know whether it's running and start it again)
       this.gameOverAnimationState = Math.min(this.gameOverAnimationState + GAME_OVER_FADE_STEP, 90);
       this.renderer.showGameOver(this.gameOverAnimationState / 100);
-      if (shouldDelayTimedGameOverSummary) {
+      if (holdSummary) {
         return;
       }
       if (!this.hasShownGameOverSummary) {
@@ -261,7 +226,7 @@ class GameCoordinator {
           modeId,
           runContext: this.runContext,
           gameState: this.gameState,
-          clockText: this.getClockText()
+          clockText: formatDuration(this.gameState.getPlayedDurationSeconds())
         });
         this.hasShownGameOverSummary = true;
       }
@@ -305,51 +270,12 @@ class GameCoordinator {
       this.gameState.updateSelection(coord);
     }, { signal });
     this.canvas.addEventListener('pointerup', (event: PointerEvent) => {
-      const previousMoves = this.gameState.getTotalMoves();
-      const previousBlocksPopped = this.gameState.getBlocksPopped();
       const coord = this.renderer.getGridIndicesFromClientPosition(event.clientX, event.clientY);
       this.gameState.updateSelection(coord);
 
-      const activeModeId = this.runContext.modeId;
-      if (activeModeId === 'precision') {
-        const selectedClusterSize = this.gameState.getNumBlocksToPop();
-        if (selectedClusterSize === this.gameState.getPrecisionTargetSize()) {
-          const multiplier = this.gameState.getPrecisionHitMultiplier();
-          const popped = this.gameState.doPop({ scoreMultiplier: multiplier });
-          if (popped > 0) {
-            this.gameState.recordPrecisionExactHit();
-          }
-        } else {
-          this.gameState.recordPrecisionMiss();
-          this.gameState.updateSelection({ row: -1, col: -1 });
-          this.gameState.clearSelectionTarget();
-          this.gameState.blocksDirty = true;
-        }
-        this.precisionNeedsNewTarget = true;
-      } else if (activeModeId === 'cascade') {
-        this.gameState.startCascadeTurn();
-        const popped = this.gameState.doPop();
-        if (popped > 0) {
-          this.gameState.recordCascadeWave(popped, 1);
-          this.cascadeAutoWaveMinClusterSize = Math.max(CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE, popped);
-          this.cascadeAutoWavePending = true;
-        } else {
-          this.cascadeAutoWaveMinClusterSize = CASCADE_AUTO_WAVE_MIN_CLUSTER_SIZE;
-          this.cascadeAutoWavePending = false;
-        }
-      } else {
-        this.gameState.doPop();
-      }
-
-      if (this.gameState.getTotalMoves() > previousMoves) {
-        const poppedDelta = this.gameState.getBlocksPopped() - previousBlocksPopped;
-        const poppedEvent: BlocksPoppedEvent = {
-          type: 'blocksPopped',
-          clusterSize: poppedDelta,
-          totalScore: this.gameState.getScore(),
-          remainingBlocks: this.gameState.getNumBlocksRemaining()
-        };
-        this.eventBus.emit('blocksPopped', poppedEvent);
+      const popped = this.behavior.onPop();
+      if (popped > 0) {
+        this.emitBlocksPopped(popped);
       }
 
       if (event.pointerType !== 'mouse') {
@@ -428,43 +354,9 @@ class GameCoordinator {
     this.audioController.applySettings(this.prefs.isMusicEnabled, this.prefs.isSoundEnabled);
   }
 
-  private getClockText (): string {
-    const t = this.gameState.getPlayedDuration();
-    const h = t.hours > 0 ? `${t.hours}:` : '';
-    const m = t.minutes.toString().padStart(2, '0');
-    const s = t.seconds.toString().padStart(2, '0');
-    return `${h}${m}:${s}`;
-  }
-
-  private assignNextPrecisionTarget (availableSizes?: number[]): void {
-    const sizes = availableSizes ?? this.gameState.getAvailableClusterSizes();
-    if (sizes.length === 0) {
-      this.gameState.setPrecisionTargetSize(2);
-      return;
-    }
-
-    const nextIndex = (this.gameState.getTotalMoves() + this.gameState.getPrecisionStrikes() + this.gameState.getPrecisionStreak()) % sizes.length;
-    this.gameState.setPrecisionTargetSize(sizes[nextIndex]);
-  }
-
-  private ensurePrecisionTargetAvailable (forceReselect: boolean): void {
-    const availableSizes = this.gameState.getAvailableClusterSizes();
-    if (availableSizes.length === 0) {
-      this.gameState.setPrecisionTargetSize(2);
-      return;
-    }
-
-    const currentTarget = this.gameState.getPrecisionTargetSize();
-    if (!forceReselect && availableSizes.includes(currentTarget)) {
-      return;
-    }
-
-    this.assignNextPrecisionTarget(availableSizes);
-  }
-
   serialize (): void {
     const { modeId, setup } = this.runContext;
-    const isRunOver = this.hasShownGameOverSummary || shouldEndGameForMode(modeId, this.gameState, this.gameState.hasMoreMoves());
+    const isRunOver = this.hasShownGameOverSummary || this.mode.isOver(this.gameState, this.gameState.hasMoreMoves());
     if (isRunOver) {
       this.sessionStorage.clear();
       return;

@@ -1,3 +1,5 @@
+const PRECISION_MAX_STRIKES = 3;
+
 interface ModeRuntimeState {
   cascadeCurrentChainDepth: number
   cascadeBestChainDepth: number
@@ -52,7 +54,7 @@ const setPrecisionTargetSize = (state: ModeRuntimeState, size: number): ModeRunt
 
 const recordPrecisionMiss = (state: ModeRuntimeState): ModeRuntimeState => ({
   ...state,
-  precisionStrikes: Math.min(3, state.precisionStrikes + 1),
+  precisionStrikes: Math.min(PRECISION_MAX_STRIKES, state.precisionStrikes + 1),
   precisionStreak: 0
 });
 
@@ -73,6 +75,7 @@ const readModeRuntimeState = (payload: ModeRuntimePayload): ModeRuntimeState => 
 });
 
 export {
+  PRECISION_MAX_STRIKES,
   createModeRuntimeState,
   resetModeRuntimeState,
   startCascadeTurn,

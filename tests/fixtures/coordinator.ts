@@ -1,6 +1,7 @@
 import GameCoordinator from '@/core/gamecoordinator';
 import GameEventBus from '@/events/eventbus';
 import { createRunContext } from './runcontext';
+import { createState } from './state';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { RunSetup } from '@/events/events';
 
@@ -80,16 +81,6 @@ const createCoordinator = (options: CoordinatorOptions = {}): { coordinator: Gam
   const coordinator = new GameCoordinator(renderer as never, runContext, prefs as never, page as never, deps as never);
   return { coordinator, canvas };
 };
-
-const createState = (griddata: Array<Array<number | null>>, overrides: Partial<GameStateSnapshot> = {}): GameStateSnapshot => ({
-  griddata,
-  score: 0,
-  serializedGameDuration: 0,
-  totalMoves: 0,
-  largestCluster: 0,
-  blocksPopped: 0,
-  ...overrides
-});
 
 const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
   const event = new Event('pointerup') as PointerEvent;

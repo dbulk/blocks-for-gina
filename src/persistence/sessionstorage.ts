@@ -1,7 +1,6 @@
-const TIMED_MODE_DURATION_SECONDS = 60;
-
+import { getMode } from '@/core/modes';
 import type { GameStateSnapshot } from '@/core/gamestate';
-import { createSessionSnapshot, normalizePersistedModeId, translateStoredSessionSnapshot, type GameSettingsSnapshot, type SessionSnapshot } from '@/persistence/sessionsnapshot';
+import { createSessionSnapshot, translateStoredSessionSnapshot, type GameSettingsSnapshot, type SessionSnapshot } from '@/persistence/sessionsnapshot';
 
 class SessionStorage {
   private readonly storageKey: string;
@@ -52,59 +51,12 @@ class SessionStorage {
   }
 
   private getEligibleModeId (snapshot: SessionSnapshot): string | null {
-    if (typeof snapshot.settings.modeId !== 'string') {
+    // load() has already mapped renamed mode ids
+    const { modeId } = snapshot.settings;
+    if (typeof modeId !== 'string' || !getMode(modeId).isResumable(snapshot.state)) {
       return null;
     }
-
-    const normalizedModeId = normalizePersistedModeId(snapshot.settings.modeId);
-    if (normalizedModeId !== 'timed') {
-      return normalizedModeId;
-    }
-
-    const serializedDuration = snapshot.state.serializedGameDuration;
-    if (serializedDuration >= TIMED_MODE_DURATION_SECONDS * 1000) {
-      return null;
-    }
-
-    const hasMoves = this.hasMoreMovesInGrid(snapshot.state.griddata);
-    if (hasMoves === false) {
-      return null;
-    }
-
-    return normalizedModeId;
-  }
-
-  private hasMoreMovesInGrid (gridData: unknown): boolean | null {
-    if (!Array.isArray(gridData) || gridData.length === 0) {
-      return null;
-    }
-
-    for (let row = 0; row < gridData.length; row++) {
-      const currentRow = gridData[row];
-      if (!Array.isArray(currentRow)) {
-        return null;
-      }
-
-      for (let col = 0; col < currentRow.length; col++) {
-        const id = currentRow[col];
-        if (typeof id !== 'number') {
-          continue;
-        }
-
-        const right = col + 1 < currentRow.length ? currentRow[col + 1] : undefined;
-        if (right === id) {
-          return true;
-        }
-
-        const belowRow = row + 1 < gridData.length ? gridData[row + 1] : undefined;
-        const below = Array.isArray(belowRow) ? belowRow[col] : undefined;
-        if (below === id) {
-          return true;
-        }
-      }
-    }
-
-    return false;
+    return modeId;
   }
 }
 
