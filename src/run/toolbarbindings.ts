@@ -9,6 +9,8 @@ interface ToolbarOptions {
   gameState: GameState
   audioController: AudioController
   onHome: () => void
+  onUndo: () => void
+  onRedo: () => void
   signal: AbortSignal
 }
 
@@ -17,10 +19,10 @@ const applyAudioPreferences = (audioController: AudioController, prefs: UserPref
 };
 
 /** Connects the in-game toolbar to the run and the player's preferences. */
-const attachToolbar = ({ ui, prefs, gameState, audioController, onHome, signal }: ToolbarOptions): void => {
+const attachToolbar = ({ ui, prefs, gameState, audioController, onHome, onUndo, onRedo, signal }: ToolbarOptions): void => {
   ui.addNewGameClickListener(onHome, signal);
-  ui.addUndoListener(() => { gameState.undo(); }, signal);
-  ui.addRedoListener(() => { gameState.redo(); }, signal);
+  ui.addUndoListener(onUndo, signal);
+  ui.addRedoListener(onRedo, signal);
 
   ui.addTogMusicClickListener(() => {
     prefs.isMusicEnabled = ui.getTogMusic();

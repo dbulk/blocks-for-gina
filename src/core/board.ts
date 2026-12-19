@@ -1,3 +1,5 @@
+import type { RunSetup } from '@/events/events';
+
 interface Coordinate {
   row: number
   col: number
@@ -19,6 +21,8 @@ type GravityDirection = 'down' | 'up';
 
 const isInGrid = (grid: GridData, { row, col }: Coordinate): boolean =>
   row >= 0 && row < grid.length && col >= 0 && col < grid[row].length;
+
+const MAX_GENERATE_ATTEMPTS = 100;
 
 /** Collects the same-coloured blocks connected to start, marking them in visited. Empty cells have no cluster. */
 const findClusterAt = (grid: GridData, start: Coordinate, visited: boolean[][] = grid.map(() => [])): Coordinate[] => {
@@ -60,6 +64,26 @@ const findClusters = (grid: GridData): Coordinate[][] => {
   return clusters;
 };
 
+/** Higher cluster strength makes a block more likely to copy a neighbor. */
+const randomGrid = ({ numRows, numColumns, numBlockTypes, clusterStrength }: Readonly<RunSetup>): GridData => {
+  const grid: GridData = [];
+  for (let row = 0; row < numRows; row++) {
+    grid[row] = [];
+    for (let col = 0; col < numColumns; col++) {
+      grid[row][col] = Math.floor(Math.random() * numBlockTypes);
+      if ((row > 0 || col > 0) && Math.random() < clusterStrength) {
+        const neighbors: Coordinate[] = [];
+        if (row > 0) neighbors.push({ row: row - 1, col });
+        if (col > 0) neighbors.push({ row, col: col - 1 });
+        if (row > 0 && col > 0) neighbors.push({ row: row - 1, col: col - 1 });
+        const source = neighbors[Math.floor(Math.random() * neighbors.length)];
+        grid[row][col] = grid[source.row][source.col];
+      }
+    }
+  }
+  return grid;
+};
+
 /** The grid of blocks: where they are, how they settle, and how far each still has to slide. */
 class Board {
   /** True while blocks are sliding to their new cells. */
@@ -79,22 +103,14 @@ class Board {
     this.gravityDirection = direction;
   }
 
-  /** Fills the board at random. Higher cluster strength makes a block more likely to copy a neighbor. */
-  generate (numRows: number, numColumns: number, numBlockTypes: number, clusterStrength: number): void {
-    const grid: GridData = [];
-    for (let row = 0; row < numRows; row++) {
-      grid[row] = [];
-      for (let col = 0; col < numColumns; col++) {
-        grid[row][col] = Math.floor(Math.random() * numBlockTypes);
-        if ((row > 0 || col > 0) && Math.random() < clusterStrength) {
-          const neighbors: Coordinate[] = [];
-          if (row > 0) neighbors.push({ row: row - 1, col });
-          if (col > 0) neighbors.push({ row, col: col - 1 });
-          if (row > 0 && col > 0) neighbors.push({ row: row - 1, col: col - 1 });
-          const source = neighbors[Math.floor(Math.random() * neighbors.length)];
-          grid[row][col] = grid[source.row][source.col];
-        }
-      }
+  /** Fills the board at random, always with at least one move. */
+  generate (setup: Readonly<RunSetup>): void {
+    let grid = randomGrid(setup);
+    for (let attempt = 1; attempt < MAX_GENERATE_ATTEMPTS && findClusters(grid).length === 0; attempt++) {
+      grid = randomGrid(setup);
+    }
+    if (findClusters(grid).length === 0 && grid.length > 1) {
+      grid[1][0] = grid[0][0];
     }
     this.load(grid);
   }
@@ -172,6 +188,17 @@ class Board {
     return addedAny;
   }
 
+  /** Replaces every block with a new playable board that falls in from above. */
+  reshuffle (setup: Readonly<RunSetup>): void {
+    this.generate(setup);
+    for (const row of this.blocks) {
+      for (const block of row) {
+        block.yoffset = this.numRows;
+      }
+    }
+    this.animating = true;
+  }
+
   /** Slides every block closer to its cell. Returns false once all have arrived. */
   decrementOffsets (amount: number): boolean {
     let hasOffset = false;
@@ -228,13 +255,9 @@ class Board {
     }
   }
 
-  private shouldRunInvariantChecks (): boolean {
-    const host = globalThis.location?.hostname;
-    return host === 'localhost' || host === '127.0.0.1' || host === '';
-  }
-
+  /** Fails fast in development. Production builds skip this. */
   private assertInvariants (context: string): void {
-    if (!this.shouldRunInvariantChecks()) {
+    if (!import.meta.env.DEV) {
       return;
     }
 

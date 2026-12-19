@@ -11,12 +11,6 @@ const WARNING_SECONDS = 30;
 class TimedBehavior extends DefaultBehavior {
   private fastForward: { startedAt: number, fromSeconds: number } | null = null;
 
-  onTick (): void {
-    if (this.gameState.hasMoreMoves()) {
-      this.fastForward = null;
-    }
-  }
-
   onEnding (): boolean {
     const { gameState } = this;
     const elapsedSeconds = gameState.getPlayedDurationSeconds();

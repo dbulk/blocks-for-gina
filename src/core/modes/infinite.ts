@@ -1,8 +1,14 @@
 import defineMode, { DefaultBehavior } from '@/core/modes/definemode';
 
+/** Refills after every pop, and deals a new board when no move is left. */
 class InfiniteBehavior extends DefaultBehavior {
   onTick (): void {
-    this.gameState.refillNullBlocksFromTop(this.context.setup.numBlockTypes);
+    const { gameState, context } = this;
+    gameState.refillNullBlocksFromTop(context.setup.numBlockTypes);
+    // let the player see the stuck board land before replacing it
+    if (!gameState.animating && !gameState.isPopPending() && !gameState.hasMoreMoves()) {
+      gameState.reshuffle(context.setup);
+    }
   }
 }
 

@@ -10,6 +10,7 @@ interface MetricNodes {
 class HudView {
   readonly div: HTMLDivElement;
   private readonly nodesByKey: Map<string, MetricNodes> = new Map<string, MetricNodes>();
+  private renderedSignature: string = '';
 
   constructor () {
     this.div = document.createElement('div');
@@ -24,6 +25,13 @@ class HudView {
   }
 
   render (metrics: HudMetric[]): void {
+    // called every frame, but metrics change far less often
+    const signature = JSON.stringify(metrics);
+    if (signature === this.renderedSignature) {
+      return;
+    }
+    this.renderedSignature = signature;
+
     const visibleMetrics = metrics
       .filter((metric) => metric.visible)
       .sort((a, b) => a.order - b.order);

@@ -13,8 +13,13 @@ class PrecisionBehavior extends DefaultBehavior {
 
   onPop (): number {
     const { gameState } = this;
+    const selectedSize = gameState.getNumBlocksToPop();
+    if (selectedSize === 0) {
+      return 0; // an empty cell or single block is not an attempt
+    }
+
     this.needsNewTarget = true;
-    if (gameState.getNumBlocksToPop() !== gameState.getPrecisionTargetSize()) {
+    if (selectedSize !== gameState.getPrecisionTargetSize()) {
       gameState.recordPrecisionMiss();
       gameState.updateSelection({ row: -1, col: -1 });
       gameState.clearSelectionTarget();

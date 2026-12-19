@@ -32,10 +32,12 @@ interface ModeBehavior {
   onStart: (resumed: boolean) => void
   /** The player clicked the current selection. Returns the number of blocks popped. */
   onPop: () => number
-  /** Runs every frame, before the end-of-run check. */
+  /** Runs every frame while playing, before the end-of-run check. */
   onTick: () => void
   /** Runs every frame once the run is over. Returns true to hold back the summary. */
   onEnding: () => boolean
+  /** True while the last move is still playing out, which blocks undo. */
+  isMidTurn: () => boolean
 }
 
 interface GameMode extends ModeInfo {
