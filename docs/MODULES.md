@@ -22,9 +22,9 @@
 
 ## Notable Seams
 
-- `src/core/gamecoordinator.ts`: run lifecycle orchestration, mode branching, and UI listener ownership.
+- `src/core/modes/`: one definition per mode (metadata, end rule, HUD metrics, summary, per-run behavior), listed in `index.ts`.
+- `src/core/gamecoordinator.ts`: run lifecycle orchestration and UI listener ownership.
 - `src/core/endofrunfinalizer.ts`: game-over summary payload creation, score persistence, and `gameEnded` emission.
-- `src/core/timedendhandler.ts`: timed-mode no-moves fast-forward and bonus scoring.
 - `src/core/gamemoderuntime.ts`: cascade and precision runtime counters owned by `GameState`.
 - `src/persistence/sessionsnapshot.ts`: versioned session snapshot translation and compatibility mapping.
 - `src/presentation/uinodes.ts`: toolbar shell plus section builders for board, generation, appearance, and actions.

@@ -1,4 +1,4 @@
-import type { GameMode } from '@/core/moderegistry';
+import type { ModeInfo } from '@/core/modes/mode';
 
 type ModeSelectListener = (modeId: string) => void;
 
@@ -66,7 +66,7 @@ class ModeSelectView {
     this.container.appendChild(panel);
   }
 
-  setModes (modes: GameMode[]): void {
+  setModes (modes: readonly ModeInfo[]): void {
     this.toggleRow.innerHTML = '';
     this.toggleButtons.length = 0;
     for (const mode of modes) {
@@ -105,7 +105,7 @@ class ModeSelectView {
     }
   }
 
-  private createModeToggle (mode: GameMode): HTMLButtonElement {
+  private createModeToggle (mode: ModeInfo): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.className = 'mode-toggle';
     btn.textContent = mode.name;

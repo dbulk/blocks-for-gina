@@ -1,5 +1,5 @@
 import { BLOCK_STYLES, DEFAULT_BLOCK_STYLE, type BlockStyle } from '@/rendering/blockstyle';
-import type { GameMode } from '@/core/moderegistry';
+import type { ModeInfo } from '@/core/modes/mode';
 import { SANDBOX_MAX_BLOCK_TYPES } from '@/core/sandboxconstraints';
 
 function setButtonProperties (button: HTMLButtonElement, text: string, isToggle: boolean, div: HTMLDivElement): HTMLButtonElement {
@@ -73,7 +73,7 @@ class UINodes {
   private readonly inputBlockStyle: HTMLSelectElement;
   private readonly inputColors: HTMLInputElement[];
   private colorInputCount: number;
-  private modeOptions: GameMode[];
+  private modeOptions: ModeInfo[];
   private readonly layoutChangeListeners: Array<() => void>;
 
   constructor () {
@@ -218,7 +218,7 @@ class UINodes {
     this.inputMode.value = modeId;
   }
 
-  setAvailableModes (modes: GameMode[]): void {
+  setAvailableModes (modes: readonly ModeInfo[]): void {
     this.modeOptions = [...modes];
     this.refreshModeOptions();
   }

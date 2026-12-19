@@ -1,3 +1,4 @@
+import canonicalModeId from '@/core/modes/modeid';
 import type { GameStateSnapshot } from '@/core/gamestate';
 
 // Field names are part of the stored version 2 format.
@@ -17,19 +18,9 @@ interface SessionSnapshot {
 
 const CURRENT_SESSION_VERSION = 2;
 
-const normalizePersistedModeId = (modeId: string): string => {
-  if (modeId === 'zen') {
-    return 'infinite';
-  }
-  if (modeId === 'arcade') {
-    return 'classic';
-  }
-  return modeId;
-};
-
 const normalizeSessionSettings = (settings: GameSettingsSnapshot): GameSettingsSnapshot => ({
   ...settings,
-  modeId: typeof settings.modeId === 'string' ? normalizePersistedModeId(settings.modeId) : settings.modeId
+  modeId: typeof settings.modeId === 'string' ? canonicalModeId(settings.modeId) : settings.modeId
 });
 
 const createSessionSnapshot = (state: GameStateSnapshot, settings: GameSettingsSnapshot): SessionSnapshot => ({
@@ -95,5 +86,5 @@ const translateStoredSessionSnapshot = (value: unknown): SessionSnapshot | null 
   };
 };
 
-export { CURRENT_SESSION_VERSION, createSessionSnapshot, normalizePersistedModeId, translateStoredSessionSnapshot };
+export { CURRENT_SESSION_VERSION, createSessionSnapshot, translateStoredSessionSnapshot };
 export type { GameSettingsSnapshot, SessionSnapshot };

@@ -1,3 +1,5 @@
+import canonicalModeId from '@/core/modes/modeid';
+
 interface HighScoreEntry {
   score: number
   elapsedSeconds: number
@@ -60,11 +62,8 @@ const isSameEntry = (a: HighScoreEntry, b: HighScoreEntry): boolean => (
 const DEFAULT_MODE_ID = 'classic';
 
 const sanitizeModeId = (modeId: string): string => {
-  const normalized = modeId.trim();
-  if (normalized === '') {
-    return DEFAULT_MODE_ID;
-  }
-  return normalized === 'arcade' ? DEFAULT_MODE_ID : normalized;
+  const id = canonicalModeId(modeId);
+  return id === '' ? DEFAULT_MODE_ID : id;
 };
 
 const normalizeEntries = (entries: unknown, maxEntries: number): HighScoreEntry[] => {
@@ -129,14 +128,10 @@ class LocalHighScores {
 
       const buckets: HighScoreBuckets = {};
       for (const [modeId, modeEntries] of Object.entries(parsed as Record<string, unknown>)) {
-        buckets[sanitizeModeId(modeId)] = normalizeEntries(modeEntries, this.maxEntries);
-      }
-      if (Array.isArray(buckets.arcade)) {
-        const combined = [...(buckets[DEFAULT_MODE_ID] ?? []), ...buckets.arcade]
-          .sort((a, b) => compareEntries(a, b))
-          .slice(0, this.maxEntries);
-        buckets[DEFAULT_MODE_ID] = combined;
-        delete buckets.arcade;
+        // two stored ids can map to one mode, so add to its bucket
+        const key = sanitizeModeId(modeId);
+        const entries = Array.isArray(modeEntries) ? modeEntries : [];
+        buckets[key] = normalizeEntries([...(buckets[key] ?? []), ...entries], this.maxEntries);
       }
       return buckets;
     } catch {

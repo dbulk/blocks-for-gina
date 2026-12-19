@@ -70,6 +70,13 @@ describe('high score persistence', () => {
     expect(Array.isArray(persisted.classic)).toBe(true);
   });
 
+  it('combines renamed arcade scores with existing classic scores', () => {
+    const entry = (score: number) => ({ score, elapsedSeconds: 10, rows: 10, columns: 20, playedAt: score });
+    localStorage.setItem('b4g_highscores_v1', JSON.stringify({ classic: [entry(50)], arcade: [entry(80), entry(20)] }));
+
+    expect(new LocalHighScores().getTopEntries('classic').map((item) => item.score)).toEqual([80, 50, 20]);
+  });
+
   it('stores sandbox personal best separately and only replaces it with a better run', () => {
     const sandboxBest = new LocalSandboxBest('sandbox-best-test');
 

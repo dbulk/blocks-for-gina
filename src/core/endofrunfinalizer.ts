@@ -1,4 +1,4 @@
-import { isCompetitiveMode } from '@/core/moderegistry';
+import { getMode } from '@/core/modes';
 import GameEventBus from '@/events/eventbus';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest, type HighScoreEntry } from '@/persistence/highscores';
@@ -57,8 +57,7 @@ class EndOfRunFinalizer {
 
   finalize (input: FinalizeRunInput): void {
     const { modeId, runContext, gameState, clockText } = input;
-    const playedTime = gameState.getPlayedDuration();
-    const elapsedSeconds = playedTime.hours * 3600 + playedTime.minutes * 60 + playedTime.seconds;
+    const elapsedSeconds = gameState.getPlayedDurationSeconds();
     const entry: HighScoreEntry = {
       score: gameState.getScore(),
       elapsedSeconds,
@@ -66,10 +65,11 @@ class EndOfRunFinalizer {
       columns: runContext.setup.numColumns,
       playedAt: this.now()
     };
-    const recordResult = isCompetitiveMode(modeId)
+    const { competitive } = getMode(modeId);
+    const recordResult = competitive
       ? this.highScores.record(entry, modeId)
       : { rank: null, topEntries: [] };
-    const sandboxBestResult = isCompetitiveMode(modeId)
+    const sandboxBestResult = competitive
       ? null
       : this.sandboxBest.record(entry);
 

@@ -1,5 +1,6 @@
 import type { HighScoreEntry } from '@/persistence/highscores';
-import { getModeSummaryHooks } from '@/core/modesummaryhooks';
+import formatDuration from '@/core/formatduration';
+import { getMode } from '@/core/modes';
 
 class GameOverOverlayView {
   private readonly fadeDurationMs = 180;
@@ -112,17 +113,17 @@ class GameOverOverlayView {
     sandboxBest: HighScoreEntry | null,
     isNewSandboxBest: boolean
   ): void {
-    const summaryHooks = getModeSummaryHooks(modeId);
-    this.title.textContent = summaryHooks.title;
+    const { name, competitive, summary } = getMode(modeId);
+    this.title.textContent = summary.title;
     this.scoreValue.textContent = `${score}`;
     this.timeValue.textContent = time;
     this.blocksPoppedValue.textContent = `${blocksPopped}`;
     this.blocksRemainingValue.textContent = `${blocksRemaining}`;
-    this.blocksRemainingCard.style.display = summaryHooks.hideBlocksRemaining ? 'none' : '';
+    this.blocksRemainingCard.style.display = summary.hideBlocksRemaining ? 'none' : '';
     this.largestClusterValue.textContent = `${largestCluster}`;
-    this.movesValue.textContent = summaryHooks.formatMoves(totalMoves);
-    if (modeId === 'sandbox') {
-      this.renderSandboxSummary(sandboxBest, isNewSandboxBest);
+    this.movesValue.textContent = summary.formatMoves(totalMoves);
+    if (!competitive) {
+      this.renderPersonalBest(name, sandboxBest, isNewSandboxBest);
       return;
     }
     this.renderLeaderboard(highScores, rank);
@@ -200,7 +201,7 @@ class GameOverOverlayView {
       detail.style.color = '#fff';
 
       const time = document.createElement('span');
-      time.textContent = this.formatSeconds(entry.elapsedSeconds);
+      time.textContent = formatDuration(entry.elapsedSeconds);
       time.style.color = '#ccc';
 
       row.appendChild(place);
@@ -219,8 +220,8 @@ class GameOverOverlayView {
     }
   }
 
-  private renderSandboxSummary (sandboxBest: HighScoreEntry | null, isNewSandboxBest: boolean): void {
-    this.leaderboardTitle.textContent = 'Sandbox Personal Best';
+  private renderPersonalBest (modeName: string, sandboxBest: HighScoreEntry | null, isNewSandboxBest: boolean): void {
+    this.leaderboardTitle.textContent = `${modeName} Personal Best`;
     this.leaderboardList.textContent = '';
 
     const summary = document.createElement('div');
@@ -242,20 +243,11 @@ class GameOverOverlayView {
       detail.textContent = 'No sandbox best recorded yet.';
       detail.style.color = '#ccc';
     } else {
-      detail.textContent = `${sandboxBest.score} pts • ${sandboxBest.rows}x${sandboxBest.columns} • ${this.formatSeconds(sandboxBest.elapsedSeconds)}`;
+      detail.textContent = `${sandboxBest.score} pts • ${sandboxBest.rows}x${sandboxBest.columns} • ${formatDuration(sandboxBest.elapsedSeconds)}`;
       detail.style.color = '#fff';
     }
     summary.appendChild(detail);
     this.leaderboardList.appendChild(summary);
-  }
-
-  private formatSeconds (totalSeconds: number): string {
-    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-    const h = Math.floor(safeSeconds / 3600);
-    const m = Math.floor((safeSeconds % 3600) / 60);
-    const s = safeSeconds % 60;
-    const hoursPrefix = h > 0 ? `${h}:` : '';
-    return `${hoursPrefix}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
 }
 

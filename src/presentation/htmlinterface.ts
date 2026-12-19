@@ -8,7 +8,7 @@ import SandboxSetupView, { type SandboxConfig } from '@/presentation/sandboxsetu
 import OverlayManager, { type SessionUIState } from '@/presentation/overlaymanager';
 import type { HighScoreEntry } from '@/persistence/highscores';
 import type { CanvasSizeConstraints } from '@/rendering/renderer';
-import type { GameMode } from '@/core/moderegistry';
+import type { ModeInfo } from '@/core/modes/mode';
 
 class HTMLInterface {
   canvas!: HTMLCanvasElement;
@@ -77,7 +77,7 @@ class HTMLInterface {
     this.setSessionUIState('modeSelect');
   }
 
-  setAvailableModes (modes: GameMode[]): void {
+  setAvailableModes (modes: readonly ModeInfo[]): void {
     this.ui.setAvailableModes(modes);
     this.modeSelectView.setModes(modes);
   }
