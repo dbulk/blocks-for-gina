@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import GameLoopManager from '@/core/gameloopmanager';
+import GameLoopManager from '@/run/gameloopmanager';
 
 describe('GameLoopManager', () => {
   beforeEach(() => { vi.useFakeTimers(); });

@@ -6,8 +6,7 @@ import { createState } from '../../fixtures/state';
 import type { ModeBehavior } from '@/core/modes/mode';
 
 const setup = (modeId: string, grid: Array<Array<number | null>>, overrides = {}): { gameState: GameState, behavior: ModeBehavior, reportAutoPop: ReturnType<typeof vi.fn> } => {
-  const gameState = new GameState(() => {});
-  gameState.resetClock();
+  const gameState = new GameState();
   gameState.deserialize(createState(grid, overrides));
   const reportAutoPop = vi.fn();
   const behavior = getMode(modeId).createBehavior({ gameState, setup: STANDARD_RUN_SETUP, reportAutoPop });

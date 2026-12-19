@@ -1,11 +1,11 @@
-import GameCoordinator from '@/core/gamecoordinator';
+import GameRun from '@/run/gamerun';
 import GameEventBus from '@/events/eventbus';
 import { createRunContext } from './runcontext';
 import { createState } from './state';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { RunSetup } from '@/events/events';
 
-interface CoordinatorOptions {
+interface GameRunOptions {
   modeId?: string
   setup?: Partial<RunSetup>
   savedState?: GameStateSnapshot
@@ -19,7 +19,10 @@ interface CoordinatorOptions {
 
 const noop = (): void => {};
 
-const createCoordinator = (options: CoordinatorOptions = {}): { coordinator: GameCoordinator, canvas: HTMLCanvasElement } => {
+// frames run only when a test asks for one
+const ticks = new WeakMap<GameRun, () => void>();
+
+const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HTMLCanvasElement } => {
   const canvas = document.createElement('canvas');
   const renderer = {
     setRun: noop,
@@ -64,22 +67,22 @@ const createCoordinator = (options: CoordinatorOptions = {}): { coordinator: Gam
     save: noop,
     ...options.prefs
   };
+  let tick = noop;
   const deps = {
     eventBus: options.bus ?? new GameEventBus(),
-    gameLoopManager: { start: noop, stop: noop },
+    gameLoopManager: { start: (callback: () => void) => { tick = callback; }, stop: noop },
     sessionStorage: { save: noop, load: () => null, clear: noop },
     audioController: { applySettings: noop, playSoundEffect: noop, pauseMusic: noop },
     highScores: { record: () => ({ rank: null, topEntries: [] }) },
     sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) },
     savedState: options.savedState,
-    autoStartLoop: false,
-    attachBeforeUnloadListener: false,
     ...options.deps
   };
 
   const runContext = createRunContext(options.modeId ?? 'classic', 'modeSelect', options.setup);
-  const coordinator = new GameCoordinator(renderer as never, runContext, prefs as never, page as never, deps as never);
-  return { coordinator, canvas };
+  const run = new GameRun(renderer as never, runContext, prefs as never, page as never, deps as never);
+  ticks.set(run, () => { tick(); });
+  return { run, canvas };
 };
 
 const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
@@ -93,8 +96,8 @@ const dispatchPointerUp = (canvas: HTMLCanvasElement): void => {
   canvas.dispatchEvent(event);
 };
 
-const runFrame = (coordinator: GameCoordinator): void => {
-  (coordinator as unknown as { gameLoop: () => void }).gameLoop();
+const runFrame = (run: GameRun): void => {
+  ticks.get(run)?.();
 };
 
-export { createCoordinator, createState, dispatchPointerUp, runFrame };
+export { createGameRun, createState, dispatchPointerUp, runFrame };

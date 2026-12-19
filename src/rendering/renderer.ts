@@ -1,13 +1,9 @@
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import type { RunSetup } from '@/events/events';
 import type UserPreferences from '@/core/userpreferences';
+import type { Coordinate } from '@/core/board';
 import type GameState from '@/core/gamestate';
-import type { BlockStyle } from '@/rendering/blockstyle';
-
-interface coordinate {
-  row: number
-  col: number
-}
+import type { BlockStyle } from '@/core/blockstyle';
 
 interface CanvasSizeConstraints {
   width: number
@@ -65,7 +61,7 @@ class Renderer {
     }
   }
 
-  renderPreview (coords: coordinate[]): void {
+  renderPreview (coords: Coordinate[]): void {
     // Implement rendering logic
     if (this.ctx === null) {
       return;
@@ -99,11 +95,11 @@ class Renderer {
     }
   }
 
-  getGridIndicesFromMouse (event: MouseEvent): coordinate {
+  getGridIndicesFromMouse (event: MouseEvent): Coordinate {
     return this.getGridIndicesFromClientPosition(event.clientX, event.clientY);
   }
 
-  getGridIndicesFromClientPosition (clientX: number, clientY: number): coordinate {
+  getGridIndicesFromClientPosition (clientX: number, clientY: number): Coordinate {
     const rect = this.canvas.getBoundingClientRect();
     const mouseX = clientX - rect.left;
     const mouseY = clientY - rect.top;
@@ -229,7 +225,7 @@ class Renderer {
     ctx.fillRect(0, 0, MAXBLOCKSIZE, MAXBLOCKSIZE);
   }
 
-  private renderBlock (coord: coordinate): void {
+  private renderBlock (coord: Coordinate): void {
     if (this.ctx === null) {
       return;
     }

@@ -4,7 +4,7 @@ Use this checklist for any architecture or hygiene PR that changes orchestration
 
 ## Public Behavior Guards
 
-- GameRunner public API remains unchanged, or the PR explicitly documents and tests the change.
+- GameRun public API remains unchanged, or the PR explicitly documents and tests the change.
 - Event ordering remains stable for startup and end-of-run flows.
 - Persistence compatibility remains intact at session and high-score boundaries.
 - Sandbox and competitive result handling remain mode-correct.
@@ -25,7 +25,7 @@ Use this checklist for any architecture or hygiene PR that changes orchestration
 
 ## Current High-Risk Seams
 
-- `GameCoordinator` orchestration and end-of-run flow
-- `GameState` mode runtime helpers
+- `GameRun` orchestration and end-of-run flow
+- `GameState` snapshot format and mode runtime helpers
 - session snapshot translation and compatibility mapping
-- `UINodes` construction hotspots
+- `GameRun.dispose()` coverage of every listener a run attaches

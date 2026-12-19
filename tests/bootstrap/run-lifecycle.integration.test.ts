@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dispatchPointerUp } from '../fixtures/coordinator';
+import { dispatchPointerUp } from '../fixtures/gamerun';
 
-// Uses the real page and coordinator; only canvas drawing and audio are faked.
+// Uses the real page and game run; only canvas drawing and audio are faked.
 const spies = vi.hoisted(() => ({ audioCreated: 0, sound: vi.fn(), pauseMusic: vi.fn() }));
 
 vi.mock('@/audio/audiocontroller', () => ({

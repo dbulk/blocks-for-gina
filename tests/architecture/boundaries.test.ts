@@ -2,36 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const coreDir = join(process.cwd(), 'src/core');
-const allowedCoreExceptions = new Set(['gamecoordinator.ts', 'gamerunner.ts', 'userpreferences.ts']);
+const srcDir = join(process.cwd(), 'src');
 
-const forbiddenImportsByLayer = [
-  '@/presentation/',
-  '@/rendering/',
-  '@/bootstrap/',
-  '../presentation/',
-  '../rendering/',
-  '../bootstrap/'
-];
+// Layers each folder must not import from. There are no per-file exceptions.
+const FORBIDDEN_IMPORTS: Record<string, string[]> = {
+  core: ['presentation', 'rendering', 'persistence', 'audio', 'run', 'bootstrap'],
+  persistence: ['presentation', 'rendering', 'audio', 'run', 'bootstrap'],
+  presentation: ['audio', 'run', 'bootstrap'],
+  rendering: ['presentation', 'persistence', 'audio', 'run', 'bootstrap'],
+  run: ['bootstrap']
+};
 
-const getCoreFiles = (): string[] =>
-  (readdirSync(coreDir, { recursive: true }) as string[])
+const findOffenders = (layer: string, forbidden: string[]): string[] => {
+  const pattern = new RegExp(`from '(@|\\.\\.|\\.\\./\\.\\.)/(${forbidden.join('|')})/`);
+  return (readdirSync(join(srcDir, layer), { recursive: true }) as string[])
     .filter((name) => name.endsWith('.ts'))
-    .filter((name) => !allowedCoreExceptions.has(name));
+    .filter((name) => pattern.test(readFileSync(join(srcDir, layer, name), 'utf8')));
+};
 
 describe('architecture boundaries', () => {
-  it('core modules keep framework and UI layers out of domain files', () => {
-    const offenders: string[] = [];
-
-    for (const file of getCoreFiles()) {
-      const filePath = join(coreDir, file);
-      const content = readFileSync(filePath, 'utf8');
-      const hasForbiddenImport = forbiddenImportsByLayer.some((token) => content.includes(token));
-      if (hasForbiddenImport) {
-        offenders.push(file);
-      }
-    }
-
-    expect(offenders).toEqual([]);
+  it.each(Object.entries(FORBIDDEN_IMPORTS))('%s does not import from %s', (layer, forbidden) => {
+    expect(findOffenders(layer, forbidden)).toEqual([]);
   });
 });

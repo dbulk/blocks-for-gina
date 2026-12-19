@@ -20,8 +20,6 @@ const createModeRuntimeState = (): ModeRuntimeState => ({
   precisionStreak: 0
 });
 
-const resetModeRuntimeState = (): ModeRuntimeState => createModeRuntimeState();
-
 const startCascadeTurn = (state: ModeRuntimeState): ModeRuntimeState => ({
   ...state,
   cascadeCurrentChainDepth: 0,
@@ -77,7 +75,6 @@ const readModeRuntimeState = (payload: ModeRuntimePayload): ModeRuntimeState => 
 export {
   PRECISION_MAX_STRIKES,
   createModeRuntimeState,
-  resetModeRuntimeState,
   startCascadeTurn,
   recordCascadeWave,
   setPrecisionTargetSize,

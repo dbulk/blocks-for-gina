@@ -3,10 +3,11 @@
 ## Folder Map
 
 - src/bootstrap: Entrypoint and app composition.
-- src/core: Stateful game domain logic.
+- src/core: Stateful game domain logic, free of UI and storage.
+- src/run: Orchestration of one play-through.
 - src/presentation: UI and view-layer modules.
-- src/rendering: Canvas rendering and block styles.
-- src/persistence: High score persistence and scoreboard integration.
+- src/rendering: Canvas rendering.
+- src/persistence: High scores and saved sessions.
 - src/audio: Sound/music controller(s).
 - src/events: Typed event definitions.
 - src/styling: Global and component style sources.
@@ -23,17 +24,20 @@
 ## Notable Seams
 
 - `src/core/modes/`: one definition per mode (metadata, end rule, HUD metrics, summary, per-run behavior), listed in `index.ts`.
-- `src/core/gamecoordinator.ts`: run lifecycle orchestration and UI listener ownership.
-- `src/core/endofrunfinalizer.ts`: game-over summary payload creation, score persistence, and `gameEnded` emission.
+- `src/core/gamestate.ts`: facade over `board.ts`, `runclock.ts` and `undohistory.ts`, plus score and stats.
+- `src/run/gamerun.ts`: run lifecycle, frame tick, and the playing/ending/ended phase.
+- `src/run/runinput.ts`, `toolbarbindings.ts`, `runpersistence.ts`: canvas pointer input, toolbar listeners, and saving.
+- `src/run/endofrunfinalizer.ts`: game-over summary payload creation, score persistence, and `gameEnded` emission.
 - `src/core/gamemoderuntime.ts`: cascade and precision runtime counters owned by `GameState`.
 - `src/persistence/sessionsnapshot.ts`: versioned session snapshot translation and compatibility mapping.
-- `src/presentation/uinodes.ts`: toolbar shell plus section builders for board, generation, appearance, and actions.
+- `src/presentation/uinodes.ts`: in-game toolbar.
 
 ## Import Convention
 
 Use alias imports rooted at @/:
 
 - @/core/...
+- @/run/...
 - @/presentation/...
 - @/rendering/...
 - @/persistence/...

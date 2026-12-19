@@ -78,7 +78,6 @@ class HTMLInterface {
   }
 
   setAvailableModes (modes: readonly ModeInfo[]): void {
-    this.ui.setAvailableModes(modes);
     this.modeSelectView.setModes(modes);
   }
 
