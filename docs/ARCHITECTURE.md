@@ -32,16 +32,12 @@ This project is organized around clear module boundaries so gameplay changes do 
 5. `GameState` holds score and stats, and delegates to `Board` (grid, clusters, settling), `RunClock`, `UndoHistory`, and the mode-runtime helper.
 6. persistence translates saved snapshots through an explicit versioned session boundary before resume eligibility is evaluated.
 
-## Current Structural Seams
-
-- Mode rules live in `src/core/modes/`; nothing outside it should compare mode ids.
-- `GameState` is the facade the rest of the app uses. Its snapshot is the saved session format, so renaming a field breaks existing saves.
-- `SessionStorage` now depends on a dedicated session snapshot translator instead of duplicating compatibility mapping in multiple callers.
-- `UINodes` owns the in-game toolbar: home, undo/redo, audio toggles, and appearance.
+For files, common pitfalls and test fixtures, see `docs/CODE_MAP.md`.
 
 ## Validation Guardrails
 
 - `npm run typecheck`
+- `npm run lint`
 - `npm run test`
 - `npm run build`
 - event-sequence and resume-path tests stay active as seams move
