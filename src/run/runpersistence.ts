@@ -19,6 +19,7 @@ class RunPersistence {
 
   save (): void {
     const { sessionStorage, runContext, gameState, isOver } = this.options;
+    gameState.updateBlocks();
     if (isOver()) {
       sessionStorage.clear();
       return;
@@ -26,8 +27,14 @@ class RunPersistence {
     sessionStorage.save(gameState.serialize(), { ...runContext.setup, modeId: runContext.modeId });
   }
 
-  saveOnUnload (signal: AbortSignal): void {
-    window.addEventListener('beforeunload', () => { this.save(); }, { signal });
+  /** Mobile browsers often discard a page without unloading it, so save whenever it goes out of view. */
+  saveOnHide (signal: AbortSignal): void {
+    window.addEventListener('pagehide', () => { this.save(); }, { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.save();
+      }
+    }, { signal });
   }
 }
 

@@ -104,7 +104,7 @@ describe('run lifecycle', () => {
     button('Home').click();
     start('Sprint');
     const setItem = vi.spyOn(localStorage, 'setItem');
-    window.dispatchEvent(new Event('beforeunload'));
+    window.dispatchEvent(new Event('pagehide'));
     expect(setItem).toHaveBeenCalledOnce();
     expect(readSave()?.settings.modeId).toBe('sprint');
     button('Home').click();
@@ -118,7 +118,7 @@ describe('run lifecycle', () => {
 
     dispatchPointerUp(canvas());
     vi.advanceTimersByTime(100);
-    window.dispatchEvent(new Event('beforeunload'));
+    window.dispatchEvent(new Event('pagehide'));
 
     expect(spies.sound).not.toHaveBeenCalled();
     expect(localStorage.getItem('b4g')).toBe(before);

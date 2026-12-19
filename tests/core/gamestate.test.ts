@@ -198,9 +198,9 @@ describe('GameState', () => {
 
   it('serializes and deserializes grid + score correctly', () => {
     const state = makeStateFromGrid([
-      [1, null, 3],
+      [1, null, null],
       [4, 5, null],
-      [null, 8, 9]
+      [7, 8, 9]
     ], 123);
 
     const payload = state.serialize();
@@ -236,18 +236,18 @@ describe('GameState', () => {
 
   it('refills null cells from top and restores full board occupancy', () => {
     const state = makeStateFromGrid([
-      [1, null, 3],
-      [null, 2, null],
-      [4, 5, null]
+      [1, null, null],
+      [4, 2, null],
+      [7, 5, 3]
     ]);
 
     state.refillNullBlocksFromTop(3);
 
     expect(state.getNumBlocksRemaining()).toBe(9);
     expect(state.getBlockID({ row: 0, col: 1 })).not.toBeNull();
-    expect(state.getBlockID({ row: 1, col: 0 })).not.toBeNull();
-    expect(state.getBlockID({ row: 2, col: 2 })).not.toBeNull();
-    expect(state.getBlockOffset({ row: 2, col: 2 }).y).toBeGreaterThan(0);
+    expect(state.getBlockID({ row: 0, col: 2 })).not.toBeNull();
+    expect(state.getBlockID({ row: 1, col: 2 })).not.toBeNull();
+    expect(state.getBlockOffset({ row: 1, col: 2 }).y).toBeGreaterThan(0);
   });
 
   it('applies antigravity settle upward after a pop', () => {

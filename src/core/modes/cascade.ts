@@ -27,6 +27,7 @@ class CascadeBehavior extends DefaultBehavior {
     const popped = this.gameState.popLargestCluster({
       countMove: false,
       scoreMultiplier,
+      recordUndo: false,
       minClusterSize: this.pendingMinClusterSize
     });
     this.pendingMinClusterSize = null;
@@ -34,6 +35,10 @@ class CascadeBehavior extends DefaultBehavior {
       this.gameState.recordCascadeWave(popped, scoreMultiplier);
       this.context.reportAutoPop(popped);
     }
+  }
+
+  isMidTurn (): boolean {
+    return this.pendingMinClusterSize !== null;
   }
 }
 

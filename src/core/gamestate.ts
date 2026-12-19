@@ -28,6 +28,8 @@ interface GameStateSnapshot extends Partial<ModeRuntimeState> {
 interface PopOptions {
   countMove?: boolean
   scoreMultiplier?: number
+  /** False makes this pop part of the previous undo step. */
+  recordUndo?: boolean
 }
 
 const NOWHERE: Coordinate = { row: -1, col: -1 };
@@ -60,7 +62,7 @@ class GameState {
 
   /** Starts over on a fresh random board. */
   reset (setup: Readonly<RunSetup>): void {
-    this.board.generate(setup.numRows, setup.numColumns, setup.numBlockTypes, setup.clusterStrength);
+    this.board.generate(setup);
     this.handleBoardReplaced();
     this.clock.setElapsedMs(0);
     this.history.clear();
@@ -202,14 +204,21 @@ class GameState {
     this.selection = NOWHERE;
   }
 
+  /** True between doPop() and updateBlocks(). */
+  isPopPending (): boolean {
+    return this.pendingPopList.length > 0;
+  }
+
   /** Scores the selected cluster. The blocks leave the board on the next updateBlocks(). */
   doPop (options: PopOptions = {}): number {
-    if (this.popList.length === 0) {
+    if (this.popList.length === 0 || this.isPopPending()) {
       return 0;
     }
 
     const size = this.popList.length;
-    this.history.record(this.serialize());
+    if (options.recordUndo ?? true) {
+      this.history.record(this.serialize());
+    }
     this.pendingPopList = [...this.popList];
     if (options.countMove ?? true) {
       this.totalMoves++;
@@ -229,7 +238,7 @@ class GameState {
         largest = cluster;
       }
     }
-    if (largest.length === 0) {
+    if (largest.length === 0 || this.isPopPending()) {
       return 0;
     }
 
@@ -239,7 +248,7 @@ class GameState {
 
   /** Applies a pending pop to the board. */
   updateBlocks (): void {
-    if (this.pendingPopList.length === 0) {
+    if (!this.isPopPending()) {
       return;
     }
 
@@ -260,6 +269,12 @@ class GameState {
     }
   }
 
+  /** Deals a new playable board, keeping score, stats, clock and undo history. */
+  reshuffle (setup: Readonly<RunSetup>): void {
+    this.board.reshuffle(setup);
+    this.handleBoardReplaced();
+  }
+
   decrementOffsets (amount: number): boolean {
     return this.board.decrementOffsets(amount);
   }
@@ -273,16 +288,18 @@ class GameState {
   }
 
   undo (): void {
+    this.updateBlocks();
     const state = this.history.undo(this.serialize());
     if (state !== undefined) {
-      this.deserialize(state);
+      this.travelTo(state);
     }
   }
 
   redo (): void {
+    this.updateBlocks();
     const state = this.history.redo(this.serialize());
     if (state !== undefined) {
-      this.deserialize(state);
+      this.travelTo(state);
     }
   }
 
@@ -311,6 +328,13 @@ class GameState {
     this.totalMoves = payload.totalMoves ?? 0;
     this.largestCluster = payload.largestCluster ?? 0;
     this.blocksPopped = payload.blocksPopped ?? 0;
+  }
+
+  /** Goes to another point in the undo history. Time spent and strikes taken are never given back. */
+  private travelTo (state: GameStateSnapshot): void {
+    const elapsedMs = this.clock.getElapsedMs();
+    const { precisionStrikes } = this.modeRuntime;
+    this.deserialize({ ...state, serializedGameDuration: elapsedMs, precisionStrikes });
   }
 
   private handleBoardReplaced (): void {

@@ -28,10 +28,12 @@ Extend `DefaultBehavior` when a mode does more than pop blocks. A new instance i
 
 - `onStart(resumed)`: the board is ready.
 - `onPop()`: the player clicked the current selection. Return the number of blocks popped.
-- `onTick()`: every frame, before the end rule is checked.
+- `onTick()`: every frame while playing, before the end rule is checked.
 - `onEnding()`: every frame once the run is over. Return `true` to hold back the summary.
+- `isMidTurn()`: return `true` while the last move is still playing out. Undo waits until it is done.
 
-Call `context.reportAutoPop(size)` when the mode pops blocks by itself.
+Call `context.reportAutoPop(size)` when the mode pops blocks by itself, and pass `recordUndo: false` so undo reverses the whole turn.
+Undo never gives back time or Precision strikes, and a finished run cannot be undone.
 State that must survive save and undo belongs in `src/core/gamemoderuntime.ts`, not in the behavior.
 
 ## Adding a Mode

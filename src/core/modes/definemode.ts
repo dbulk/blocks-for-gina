@@ -40,6 +40,10 @@ class DefaultBehavior implements ModeBehavior {
   onEnding (): boolean {
     return false;
   }
+
+  isMidTurn (): boolean {
+    return false;
+  }
 }
 
 /** Fills in Classic rules for everything a mode does not specify. */

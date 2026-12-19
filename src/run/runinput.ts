@@ -9,6 +9,7 @@ interface RunInputOptions {
   signal: AbortSignal
 }
 
+const PRIMARY_BUTTON = 0;
 const NOWHERE = { row: -1, col: -1 };
 
 /** Turns pointer events on the canvas into selection changes and pops. */
@@ -26,6 +27,9 @@ const attachRunInput = ({ canvas, renderer, gameState, onPop, signal }: RunInput
     }
   }, { signal });
   canvas.addEventListener('pointerup', (event) => {
+    if (event.button !== PRIMARY_BUTTON) {
+      return;
+    }
     selectAt(event);
     onPop();
     // touch has no hover, so don't keep a selection under the lifted finger

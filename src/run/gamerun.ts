@@ -22,7 +22,7 @@ const OFFSET_STEP = 0.1;
 const GAME_OVER_FADE_STEP = 3;
 const GAME_OVER_FADE_MAX = 90;
 
-/** ending: the run is over but its mode is holding back the summary. */
+/** ending: the run is over but its summary is not shown yet. A run never goes back to playing. */
 type RunPhase = 'playing' | 'ending' | 'ended';
 
 interface GameRunDependencies {
@@ -83,7 +83,7 @@ class GameRun {
       sessionStorage,
       runContext,
       gameState,
-      isOver: () => this.phase === 'ended' || this.isOver()
+      isOver: () => this.phase !== 'playing' || this.isOver()
     });
     this.endOfRunFinalizer = new EndOfRunFinalizer({
       eventBus: this.eventBus,
@@ -98,9 +98,18 @@ class GameRun {
 
     const goHome = (): void => { this.returnToModeSelect(); };
     attachRunInput({ canvas: page.canvas, renderer, gameState, onPop: () => { this.pop(); }, signal });
-    attachToolbar({ ui: page.ui, prefs, gameState, audioController: this.audioController, onHome: goHome, signal });
+    attachToolbar({
+      ui: page.ui,
+      prefs,
+      gameState,
+      audioController: this.audioController,
+      onHome: goHome,
+      onUndo: () => { this.undo(); },
+      onRedo: () => { this.redo(); },
+      signal
+    });
     page.addPlayAgainClickListener(goHome, signal);
-    this.persistence.saveOnUnload(signal);
+    this.persistence.saveOnHide(signal);
     applyAudioPreferences(this.audioController, prefs);
     this.gameLoopManager.start(() => { this.tick(); });
   }
@@ -131,7 +140,7 @@ class GameRun {
     if (savedState !== undefined) {
       gameState.deserialize(savedState);
     }
-    if (!gameState.hasMoreMoves()) {
+    if (this.isOver()) {
       gameState.reset(setup);
     }
     this.behavior.onStart(savedState !== undefined);
@@ -156,7 +165,28 @@ class GameRun {
     return this.mode.isOver(this.gameState, this.gameState.hasMoreMoves());
   }
 
+  private canTimeTravel (): boolean {
+    return this.phase === 'playing' && !this.behavior.isMidTurn() && !this.isOver();
+  }
+
+  private undo (): void {
+    this.gameState.updateBlocks();
+    if (this.canTimeTravel()) {
+      this.gameState.undo();
+    }
+  }
+
+  private redo (): void {
+    this.gameState.updateBlocks();
+    if (this.canTimeTravel()) {
+      this.gameState.redo();
+    }
+  }
+
   private pop (): void {
+    if (this.phase !== 'playing' || this.gameState.isPopPending()) {
+      return;
+    }
     const popped = this.behavior.onPop();
     if (popped > 0) {
       this.emitBlocksPopped(popped);
@@ -175,14 +205,25 @@ class GameRun {
   private tick (): void {
     const { gameState, page } = this;
     gameState.updateBlocks();
-    page.ui.setUndoEnabled(gameState.hasUndo());
-    page.ui.setRedoEnabled(gameState.hasRedo());
-
     if (gameState.animating && !this.animationLoopRunning) {
       this.animationLoopRunning = true;
       requestAnimationFrame(() => { this.animate(performance.now()); });
     }
 
+    if (this.phase === 'playing') {
+      this.tickPlaying();
+    }
+    if (this.phase !== 'playing') {
+      this.tickEnding();
+    }
+
+    const canTimeTravel = this.canTimeTravel();
+    page.ui.setUndoEnabled(canTimeTravel && gameState.hasUndo());
+    page.ui.setRedoEnabled(canTimeTravel && gameState.hasRedo());
+  }
+
+  private tickPlaying (): void {
+    const { gameState } = this;
     if (gameState.blocksDirty) {
       this.renderer.renderBlocks();
       this.renderer.renderPreview(gameState.popList);
@@ -191,41 +232,34 @@ class GameRun {
 
     this.behavior.onTick();
     if (this.isOver()) {
-      this.tickEnding();
-    } else {
-      this.tickPlaying();
+      this.phase = 'ending';
+      gameState.blocksDirty = true;
+      return;
     }
-  }
-
-  private tickPlaying (): void {
-    // undo can bring a finished run back
-    if (this.phase === 'ended') {
-      this.page.setSessionUIState('inGame');
-    }
-    this.phase = 'playing';
     this.scoreBoard.update(this.runContext.modeId);
   }
 
   private tickEnding (): void {
-    const holdSummary = this.behavior.onEnding();
-    if (this.phase !== 'ended') {
+    const { gameState } = this;
+    const { modeId } = this.runContext;
+    const holdSummary = this.phase === 'ending' && this.behavior.onEnding();
+    if (this.phase === 'ending') {
       // so the timed countdown lands on 00:00
-      this.scoreBoard.update(this.runContext.modeId);
+      this.scoreBoard.update(modeId);
     }
 
-    this.fadePercent = Math.min(this.fadePercent + GAME_OVER_FADE_STEP, GAME_OVER_FADE_MAX);
-    this.renderer.showGameOver(this.fadePercent / 100);
-    if (holdSummary) {
-      this.phase = 'ending';
-      return;
+    if (this.fadePercent < GAME_OVER_FADE_MAX || gameState.blocksDirty || gameState.animating) {
+      this.fadePercent = Math.min(this.fadePercent + GAME_OVER_FADE_STEP, GAME_OVER_FADE_MAX);
+      this.renderer.showGameOver(this.fadePercent / 100);
+      gameState.blocksDirty = false;
     }
 
-    if (this.phase !== 'ended') {
+    if (this.phase === 'ending' && !holdSummary) {
       this.endOfRunFinalizer.finalize({
-        modeId: this.runContext.modeId,
+        modeId,
         runContext: this.runContext,
-        gameState: this.gameState,
-        clockText: formatDuration(this.gameState.getPlayedDurationSeconds())
+        gameState,
+        clockText: formatDuration(gameState.getPlayedDurationSeconds())
       });
       this.phase = 'ended';
     }
@@ -245,8 +279,11 @@ class GameRun {
       settled = !this.gameState.decrementOffsets(OFFSET_STEP);
     }
 
-    this.renderer.renderBlocks();
-    this.scoreBoard.update(this.runContext.modeId);
+    // once the run is over, tickEnding draws the faded board
+    if (this.phase === 'playing') {
+      this.renderer.renderBlocks();
+      this.scoreBoard.update(this.runContext.modeId);
+    }
     if (settled) {
       this.gameState.animating = false;
       this.gameState.blocksDirty = true;
