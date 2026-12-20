@@ -9,6 +9,14 @@ class AudioController {
     this.music.loop = true;
   }
 
+  /** Sets the overall volume, from 0 to 1. The music and sound toggles still apply. */
+  setVolume (volume: number): void {
+    for (const audio of [this.soundEffect, this.music]) {
+      audio.volume = volume;
+      audio.muted = volume === 0; // iOS ignores volume but not muted
+    }
+  }
+
   pauseMusic (): void {
     this.music.pause();
   }
