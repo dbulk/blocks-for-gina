@@ -10,6 +10,8 @@ vi.mock('@/audio/audiocontroller', () => ({
   default: class {
     constructor () { spies.audioCreated++; }
     applySettings (): void {}
+    setHostVolume (): void {}
+    hasHostVolume (): boolean { return false; }
     playSoundEffect (): void { spies.sound(); }
     pauseMusic (): void { spies.pauseMusic(); }
   }

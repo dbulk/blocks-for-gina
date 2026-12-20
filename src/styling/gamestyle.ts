@@ -1,5 +1,15 @@
 const styleElement = document.createElement('style');
-styleElement.textContent = `  
+styleElement.textContent = `
+/* Fills the box it's given, and measures itself by it */
+:host {
+  display: block;
+  position: relative;
+  height: 100%;
+  min-height: 240px;
+  overflow: auto;
+  container-type: size;
+  background: #333;
+}
 .blocks4Gina { 
   box-sizing: border-box;
   width: min(100%, 960px);
@@ -288,7 +298,7 @@ styleElement.textContent = `
     width: min(100%, 900px);
     display: flex;
     flex-direction: column;
-    gap: clamp(12px, 2.8vw, 18px);
+    gap: clamp(12px, 2.8cqw, 18px);
     padding: 14px;
     border: 2px solid #0089b3;
     border-radius: 12px;
@@ -301,7 +311,7 @@ styleElement.textContent = `
     margin: 0;
     text-align: center;
     color: #d5f4ff;
-    font-size: clamp(28px, 4.8vw, 46px);
+    font-size: clamp(28px, 4.8cqw, 46px);
     line-height: 1.1;
     text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
@@ -324,7 +334,7 @@ styleElement.textContent = `
     margin: 0 auto;
   }
 
-  @media (min-width: 560px) {
+  @container (min-width: 560px) {
     .mode-toggles {
       grid-template-columns: repeat(4, 1fr);
       width: fit-content;
@@ -333,7 +343,7 @@ styleElement.textContent = `
 
   button.mode-toggle {
     padding: 10px 12px;
-    font-size: clamp(12px, 3.5vw, 15px);
+    font-size: clamp(12px, 3.5cqw, 15px);
     font-weight: 600;
     border-radius: 6px;
     border: 2px solid #555;
@@ -344,10 +354,10 @@ styleElement.textContent = `
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
 
-  @media (min-width: 560px) {
+  @container (min-width: 560px) {
     button.mode-toggle {
       padding: 10px 24px;
-      font-size: clamp(13px, 1.8vw, 15px);
+      font-size: clamp(13px, 1.8cqw, 15px);
     }
   }
 
@@ -374,7 +384,7 @@ styleElement.textContent = `
     display: block;
     margin: 0 auto;
     padding: 14px 48px;
-    font-size: clamp(15px, 2vw, 18px);
+    font-size: clamp(15px, 2cqw, 18px);
     font-weight: 700;
     letter-spacing: 0.06em;
     background-color: #0089b3;
@@ -392,7 +402,7 @@ styleElement.textContent = `
     display: block;
     margin: 0 auto 10px;
     padding: 14px 48px;
-    font-size: clamp(15px, 2vw, 18px);
+    font-size: clamp(15px, 2cqw, 18px);
     font-weight: 700;
     letter-spacing: 0.06em;
     background-color: transparent;
@@ -413,7 +423,7 @@ styleElement.textContent = `
     margin: 0 0 4px;
     text-align: center;
     color: #d5f4ff;
-    font-size: clamp(22px, 3.5vw, 32px);
+    font-size: clamp(22px, 3.5cqw, 32px);
   }
 
   .sandbox-grid {
@@ -534,7 +544,7 @@ styleElement.textContent = `
     width: min(100%, 900px);
     display: flex;
     flex-direction: column;
-    gap: clamp(12px, 2.8vw, 18px);
+    gap: clamp(12px, 2.8cqw, 18px);
     padding: 14px;
     border: 2px solid #0089b3;
     border-radius: 12px;
@@ -546,7 +556,7 @@ styleElement.textContent = `
     margin: 0;
     text-align: center;
     color: #d5f4ff;
-    font-size: clamp(28px, 4.8vw, 46px);
+    font-size: clamp(28px, 4.8cqw, 46px);
     line-height: 1.1;
     text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
@@ -556,7 +566,7 @@ styleElement.textContent = `
     max-width: 56ch;
     text-align: center;
     color: #fff;
-    font-size: clamp(14px, 2vw, 18px);
+    font-size: clamp(14px, 2cqw, 18px);
     line-height: 1.35;
     opacity: 0.95;
   }
@@ -609,7 +619,7 @@ styleElement.textContent = `
     line-height: 1.3;
   }
 
-  @media (max-width: 900px) {
+  @container (max-width: 900px) {
     .start-overlay {
       padding: 12px;
     }
@@ -619,7 +629,7 @@ styleElement.textContent = `
     }
   }
 
-  @media (max-width: 640px) {
+  @container (max-width: 640px) {
     .blocks4Gina {
       padding: 8px;
     }

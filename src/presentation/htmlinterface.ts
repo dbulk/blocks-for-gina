@@ -23,8 +23,10 @@ class HTMLInterface {
   private readonly modeSelectView: ModeSelectView;
   private readonly sandboxSetupView: SandboxSetupView;
   private sessionUIState: SessionUIState = 'modeSelect';
+  private readonly host: Element;
 
   constructor (root: ShadowRoot) {
+    this.host = root.host;
     root.appendChild(styleElement);
     this.isvalid = true;
     const topDiv = document.createElement('div');
@@ -158,12 +160,14 @@ class HTMLInterface {
     this.playfield.style.height = `${this.canvas.height}px`;
   }
 
+  /** As big as the game's own box allows, or the window where the box runs past it */
   getCanvasSizeConstraints (): CanvasSizeConstraints {
     const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const bottom = Math.min(this.host.getBoundingClientRect().bottom, viewportHeight);
     const playfieldTop = this.playfield.getBoundingClientRect().top;
     const toolbarHeight = this.ui.getLayoutHeight();
     const width = this.playfield.parentElement?.clientWidth ?? window.innerWidth;
-    const height = viewportHeight - playfieldTop - toolbarHeight - 8;
+    const height = bottom - playfieldTop - toolbarHeight - 8;
 
     return {
       width,

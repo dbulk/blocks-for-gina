@@ -11,6 +11,12 @@ export default defineConfig({
   },
   build: {
     outDir: './dist',
-    minify: true
+    minify: true,
+    rolldownOptions: {
+      output: {
+        // A name that stays the same, so a page can load the game by it
+        entryFileNames: 'blocks4gina.js'
+      }
+    }
   }
 });
