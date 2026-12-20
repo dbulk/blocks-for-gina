@@ -3,8 +3,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import onHostVolume from '@/bootstrap/host';
 
-const receive = (source: unknown, data: unknown, origin = window.location.origin): void => {
-  const event = new MessageEvent('message', { data, origin });
+const receive = (source: unknown, data: unknown): void => {
+  const event = new MessageEvent('message', { data });
   Object.defineProperty(event, 'source', { value: source });
   window.dispatchEvent(event);
 };
@@ -25,11 +25,10 @@ describe('onHostVolume', () => {
     onHostVolume(setVolume);
     expect(parent.postMessage).toHaveBeenCalledWith({ type: 'game:uses', services: ['volume'] }, '*');
 
-    receive(parent, { type: 'site:volume', volume: 0.5 });
-    receive(parent, { type: 'site:volume', volume: 7 });
-    receive({}, { type: 'site:volume', volume: 0.1 });
-    receive(parent, { type: 'site:volume', volume: 0.1 }, 'https://elsewhere');
-    receive(parent, { type: 'site:volume', volume: 'loud' });
+    receive(parent, { type: 'host:volume', volume: 0.5 });
+    receive(parent, { type: 'host:volume', volume: 7 });
+    receive({}, { type: 'host:volume', volume: 0.1 });
+    receive(parent, { type: 'host:volume', volume: 'loud' });
     receive(parent, null);
     expect(setVolume.mock.calls).toEqual([[0.5], [1]]);
   });

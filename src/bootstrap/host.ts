@@ -7,9 +7,8 @@ const onHostVolume = (setVolume: (volume: number) => void): void => {
     return;
   }
 
-  window.addEventListener('message', ({ source, origin, data }: MessageEvent) => {
-    if (source === window.parent && origin === window.location.origin &&
-        data?.type === 'site:volume' && Number.isFinite(data.volume)) {
+  window.addEventListener('message', ({ source, data }: MessageEvent) => {
+    if (source === window.parent && data?.type === 'host:volume' && Number.isFinite(data.volume)) {
       setVolume(Math.min(1, Math.max(0, data.volume as number)));
     }
   });
