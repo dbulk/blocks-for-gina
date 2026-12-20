@@ -26,6 +26,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | HUD metrics shown in every mode / HUD drawing | `src/presentation/hudpresenter.ts` / `scoredisplay.ts` |
 | Block drawing and canvas size | `src/rendering/renderer.ts` |
 | Colors, block style and audio preferences | `src/core/userpreferences.ts` |
+| Volume set by the page around the game's frame | `src/bootstrap/host.ts` |
 | CSS | `src/styling/gamestyle.ts`; many views also set inline styles |
 
 ## Life of a Run

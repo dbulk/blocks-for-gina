@@ -1,3 +1,4 @@
+import onHostVolume from '@/bootstrap/host';
 import HTMLInterface from '@/presentation/htmlinterface';
 import GameRun from '@/run/gamerun';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
@@ -14,6 +15,13 @@ const SOUND_EFFECT_SRC = new URL('../assets/audio/pop.wav', import.meta.url).hre
 const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
 
 class Blocks4Gina extends HTMLElement {
+  private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
+
+  /** Overall volume, from 0 to 1, for whatever is around the game to set. */
+  setVolume (volume: number): void {
+    this.audioController.setVolume(volume);
+  }
+
   connectedCallback (): void {
     const shadow = this.attachShadow({ mode: 'open' });
     const page = new HTMLInterface(shadow);
@@ -35,7 +43,7 @@ class Blocks4Gina extends HTMLElement {
     page.resize();
 
     const sessionStorage = new SessionStorage();
-    const audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
+    const audioController = this.audioController;
     let activeRun: GameRun | null = null;
 
     const refreshResumeButton = (): void => {
@@ -100,3 +108,7 @@ class Blocks4Gina extends HTMLElement {
 }
 
 customElements.define('blocks-4-gina', Blocks4Gina);
+
+onHostVolume((volume) => {
+  document.querySelectorAll<Blocks4Gina>('blocks-4-gina').forEach((game) => { game.setVolume(volume); });
+});
