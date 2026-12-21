@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 - 2026-12-20
 
 - A site around the game can set the music and the sound effects apart, and the game's own toggles step aside for it
 - For sites: the game is an element, `<blocks-4-gina>`, to put straight into a page, and its volumes are set with attributes
