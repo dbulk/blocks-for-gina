@@ -27,9 +27,12 @@ describe('HTMLInterface canvas constraints', () => {
       toJSON: () => ({})
     });
 
-    const constraints = page.getCanvasSizeConstraints();
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ bottom: 900 } as DOMRect);
+    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 528 });
 
-    expect(constraints).toEqual({ width: 540, height: 528 });
+    // A box that ends above the bottom of the window
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ bottom: 600 } as DOMRect);
+    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 428 });
 
     document.body.removeChild(host);
   });

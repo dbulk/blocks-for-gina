@@ -6,25 +6,23 @@ Gina was playing blocks at 1001games, I thought the game was ugly and it would b
 
 ## Put it on your site
 
-Unzip the [latest release](https://github.com/dbulk/blocks-for-gina/releases/latest) into a folder on your site and frame it:
+Unzip the [latest release](https://github.com/dbulk/blocks-for-gina/releases/latest) into a folder on your site, load its script, and put the game where you want it:
 
 ```html
-<iframe src="/blocks4gina/" title="Blocks4Gina" width="100%" height="700"></iframe>
+<script type="module" src="/blocks4gina/blocks4gina.js"></script>
+<blocks-4-gina style="height: 700px"></blocks-4-gina>
 ```
 
-It fits whatever size the frame is. Saved games, high scores and settings are kept in `localStorage` under `b4g`.
+It fills the box it's given, so give it a height. The `index.html` in the folder plays it on a page of its own. Saved games, high scores and settings are kept in `localStorage` under `b4g`.
 
-### Volume
+### Sound
 
-By itself the game has its own sound controls. A page that frames it can set the volume instead: the game says so when it starts, and takes a volume from 0 to 1 whenever the page sends one.
+By itself the game has its own music and sound toggles. Set `music-volume` or `effects-volume`, from 0 to 1, and it uses that and hides the toggle for it. The element's `channels` property lists the sounds it has, `['effects', 'music']` here.
 
 ```js
-const frame = document.querySelector('iframe');
-addEventListener('message', ({ source, data }) => {
-  if (source === frame.contentWindow && data?.type === 'game:uses' && data.services.includes('volume')) {
-    source.postMessage({ type: 'host:volume', volume: 0.5 }, '*');
-  }
-});
+const game = document.querySelector('blocks-4-gina');
+game.setAttribute('effects-volume', '0.5');
+game.setAttribute('music-volume', '0.3');
 ```
 
 ## Development

@@ -80,6 +80,12 @@ class UINodes {
     this.setColorInputCount(5);
   }
 
+  /** Hides the music or sound toggle while the page around the game sets that volume instead */
+  setAudioTogglesHidden (music: boolean, sound: boolean): void {
+    this.togMusic.style.display = music ? 'none' : '';
+    this.togSound.style.display = sound ? 'none' : '';
+  }
+
   setVisibility (onoff: boolean): void {
     this.div.style.display = onoff ? 'block' : 'none';
     this.emitLayoutChange();

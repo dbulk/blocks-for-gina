@@ -98,7 +98,8 @@ vi.mock('@/presentation/htmlinterface', () => ({
     ui = {
       setColorInputCount: () => {},
       setInputColors: () => {},
-      addLayoutChangeListener: () => {}
+      addLayoutChangeListener: () => {},
+      setAudioTogglesHidden: () => {}
     };
     scoreDisplay = { render: () => {} };
 
