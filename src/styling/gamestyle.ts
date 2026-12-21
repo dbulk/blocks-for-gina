@@ -8,6 +8,8 @@ styleElement.textContent = `
   min-height: 240px;
   overflow: auto;
   container-type: size;
+  /* The menus' backdrops are fixed, and this keeps them to the game's box, not the whole page */
+  contain: paint;
   background: #333;
 }
 .blocks4Gina { 
