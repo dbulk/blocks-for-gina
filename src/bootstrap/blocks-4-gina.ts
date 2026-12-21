@@ -1,8 +1,7 @@
-import onHostVolume from '@/bootstrap/host';
 import HTMLInterface from '@/presentation/htmlinterface';
 import GameRun from '@/run/gamerun';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
-import AudioController from '@/audio/audiocontroller';
+import AudioController, { type Channel } from '@/audio/audiocontroller';
 import UserPreferences from '@/core/userpreferences';
 import PreferencesPresenter from '@/presentation/preferencespresenter';
 import { GAME_MODES, getMode } from '@/core/modes';
@@ -14,12 +13,28 @@ import type { RunContext } from '@/events/events';
 const SOUND_EFFECT_SRC = new URL('../assets/audio/pop.wav', import.meta.url).href;
 const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
 
-class Blocks4Gina extends HTMLElement {
-  private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
+const CHANNELS: readonly Channel[] = ['effects', 'music'];
 
-  /** Overall volume, from 0 to 1, for whatever is around the game to set. */
-  setVolume (volume: number): void {
-    this.audioController.setVolume(volume);
+class Blocks4Gina extends HTMLElement {
+  static readonly observedAttributes = CHANNELS.map((channel) => `${channel}-volume`);
+  /** The sounds a page around the game can set the volume of, each with an attribute such as music-volume */
+  readonly channels = CHANNELS;
+
+  private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
+  private ui: HTMLInterface['ui'] | undefined;
+
+  /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it */
+  attributeChangedCallback (name: string, _old: string | null, value: string | null): void {
+    const volume = value === null ? NaN : Number(value);
+    this.audioController.setHostVolume(
+      name === 'music-volume' ? 'music' : 'effects',
+      Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : undefined
+    );
+    this.showAudioToggles();
+  }
+
+  private showAudioToggles (): void {
+    this.ui?.setAudioTogglesHidden(this.audioController.hasHostVolume('music'), this.audioController.hasHostVolume('effects'));
   }
 
   connectedCallback (): void {
@@ -27,6 +42,8 @@ class Blocks4Gina extends HTMLElement {
     const page = new HTMLInterface(shadow);
     const canvas = page.canvas;
     const ui = page.ui;
+    this.ui = ui;
+    this.showAudioToggles();
     page.setAvailableModes(GAME_MODES);
     const prefs = new UserPreferences();
     const prefsPresenter = new PreferencesPresenter(prefs, ui);
@@ -38,6 +55,10 @@ class Blocks4Gina extends HTMLElement {
     };
     window.addEventListener('resize', resizeLayout);
     window.visualViewport?.addEventListener('resize', resizeLayout);
+    // The page around the game can change the size of its box without the window changing
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeLayout).observe(this);
+    }
     page.addLayoutChangeListener(resizeLayout);
     resizeLayout();
     page.resize();
@@ -108,7 +129,3 @@ class Blocks4Gina extends HTMLElement {
 }
 
 customElements.define('blocks-4-gina', Blocks4Gina);
-
-onHostVolume((volume) => {
-  document.querySelectorAll<Blocks4Gina>('blocks-4-gina').forEach((game) => { game.setVolume(volume); });
-});
