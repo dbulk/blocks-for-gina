@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 - 2026-12-20
 
 - On a page with other things on it, the menus cover only the game, so the rest of the page can still be clicked
 
