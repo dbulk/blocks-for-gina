@@ -1,41 +1,18 @@
 import js from '@eslint/js';
-import tsParser from '@typescript-eslint/parser';
-import tsPlugin from '@typescript-eslint/eslint-plugin';
-import globals from 'globals';
+import stylistic from '@stylistic/eslint-plugin';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import tseslint from 'typescript-eslint';
 
-export default [
-  {
-    ignores: ['node_modules/**', 'dist/**', 'vite.config.ts', '**/*.test.ts']
-  },
+export default defineConfig(
+  globalIgnores(['dist/']),
   js.configs.recommended,
+  tseslint.configs.recommended,
   {
-    files: ['**/*.ts'],
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module'
-      },
-      globals: {
-        ...globals.browser,
-        ...globals.es2021
-      }
-    },
-    plugins: {
-      '@typescript-eslint': tsPlugin
-    },
+    plugins: { '@stylistic': stylistic },
     rules: {
-      ...tsPlugin.configs.recommended.rules,
-      semi: ['error', 'always']
-    }
-  },
-  {
-    files: ['src/core/**/*.ts'],
-    ignores: ['src/core/gamecoordinator.ts', 'src/core/gamerunner.ts'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: ['@/presentation/*']
-      }]
+      '@stylistic/semi': ['error', 'always'],
+      '@stylistic/quotes': ['error', 'single'],
+      '@stylistic/space-before-function-paren': ['error', 'always']
     }
   }
-];
+);

@@ -54,7 +54,7 @@ const timed = defineMode({
       visible: true
     }];
   },
-  summary: { title: "Time's Up!", hideBlocksRemaining: true },
+  summary: { title: 'Time\'s Up!', hideBlocksRemaining: true },
   createBehavior: (context) => new TimedBehavior(context)
 });
 
