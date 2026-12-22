@@ -39,7 +39,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 3. A click selects a cluster and calls the mode's `onPop()`, which calls `GameState.doPop()`. Score changes at once; the blocks leave the board on the next tick, in `updateBlocks()`.
 4. Each tick applies a pending pop, draws if `blocksDirty`, calls the mode's `onTick()`, then checks its `isOver()`. Sliding blocks run in a separate `animate()` loop.
 5. The phase goes `playing`, `ending`, `ended` and never back. On `ended`, `EndOfRunFinalizer` records the score, clears the save and shows the summary.
-6. Going home saves an unfinished run, or records one that is already over, then calls `dispose()`. Hiding the page does the same without disposing, and pauses the clock until it is visible again.
+6. Going home saves an unfinished run, or records one that is already over, then calls `dispose()`. Removing the element from the page does the same through `disconnectedCallback`, and putting it back builds a new page with the menu. Hiding the page saves or records it too, but without disposing, and pauses the clock until it is visible again.
 
 ## Easy to Break
 

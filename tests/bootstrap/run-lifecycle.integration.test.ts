@@ -110,6 +110,7 @@ describe('run lifecycle', () => {
     const setItem = vi.spyOn(localStorage, 'setItem');
     window.dispatchEvent(new Event('pagehide'));
     expect(setItem).toHaveBeenCalledOnce();
+    setItem.mockRestore();
     expect(readSave()?.settings.modeId).toBe('sprint');
     button('Home').click();
   });
@@ -156,6 +157,37 @@ describe('run lifecycle', () => {
     const save = readSave();
     expect(save?.settings).toEqual(V2_SANDBOX_SAVE.settings);
     expect(save?.state).toMatchObject({ ...V2_SANDBOX_SAVE.state, serializedGameDuration: expect.any(Number) });
+  });
+
+  it('saves and stops when removed from the page, and offers to resume when put back', () => {
+    const element = root.host;
+    start('Classic');
+    element.remove();
+    expect(readSave()?.settings.modeId).toBe('classic');
+
+    const setItem = vi.spyOn(localStorage, 'setItem');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(setItem).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    setItem.mockRestore();
+
+    document.body.appendChild(element);
+    expect(root.querySelectorAll('canvas')).toHaveLength(1);
+    button('Resume Classic').click();
+    button('Home').click();
+    expect(readSave()?.settings.modeId).toBe('classic');
+  });
+
+  it('stops following the window when removed from the page', () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    const element = document.createElement('blocks-4-gina');
+    document.body.appendChild(element);
+    const signals = added.mock.calls.map(([, , options]) => (options as AddEventListenerOptions).signal);
+    added.mockRestore();
+    expect(signals).toHaveLength(1);
+
+    element.remove();
+    expect(signals[0]?.aborted).toBe(true);
   });
 
   it('keeps hidden palette colours when a visible one changes', () => {

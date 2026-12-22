@@ -134,6 +134,12 @@ class GameRun {
     this.audioController.pauseMusic();
   }
 
+  /** Saves or records the run, then disposes it. */
+  leave (): void {
+    this.save();
+    this.dispose();
+  }
+
   /** Stores an unfinished run. One that is already over is recorded instead, without waiting for its ending to play out. */
   save (): void {
     const { gameState, runContext } = this;
@@ -320,8 +326,7 @@ class GameRun {
   }
 
   private returnToModeSelect (): void {
-    this.save();
-    this.dispose();
+    this.leave();
     this.page.setSessionUIState('modeSelect');
   }
 }
