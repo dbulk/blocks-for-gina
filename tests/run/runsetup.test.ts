@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
+import { precisionState } from '@/core/modes/precision';
 
 const CUSTOM_SETUP = { numRows: 7, numColumns: 15, numBlockTypes: 3, clusterStrength: 0.4 };
 
@@ -30,7 +31,7 @@ describe('run setup', () => {
 
     expect(run.gameState.getScore()).toBe(45);
     expect(run.gameState.getTotalMoves()).toBe(4);
-    expect(run.gameState.getPrecisionStrikes()).toBe(2);
+    expect(precisionState.read(run.gameState).precisionStrikes).toBe(2);
     expect(run.gameState.getNumBlocksRemaining()).toBe(4);
   });
 

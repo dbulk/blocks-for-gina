@@ -25,6 +25,6 @@ Use this checklist for any architecture or hygiene PR that changes orchestration
 ## Current High-Risk Seams
 
 - `GameRun` orchestration and end-of-run flow
-- `GameState` snapshot format and mode runtime helpers
+- `GameState` snapshot format and the state modes keep in it
 - session snapshot translation and compatibility mapping
 - `GameRun.dispose()` coverage of every listener a run attaches

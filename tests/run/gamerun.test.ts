@@ -3,6 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LocalSandboxBest } from '@/persistence/highscores';
 import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
+import { cascadeState } from '@/core/modes/cascade';
+import { precisionState } from '@/core/modes/precision';
 
 describe('GameRun', () => {
   it('plays the pop sound for a click that pops and for a cascade follow-up', () => {
@@ -191,9 +193,9 @@ describe('GameRun', () => {
     run.gameState.animating = false;
     runFrame(run);
 
-    expect(run.gameState.getCascadeCurrentChainDepth()).toBeGreaterThanOrEqual(2);
-    expect(run.gameState.getCascadeBestChainDepth()).toBeGreaterThanOrEqual(2);
-    expect(run.gameState.getCascadeComboBonus()).toBeGreaterThan(0);
+    expect(cascadeState.read(run.gameState).cascadeCurrentChainDepth).toBeGreaterThanOrEqual(2);
+    expect(cascadeState.read(run.gameState).cascadeBestChainDepth).toBeGreaterThanOrEqual(2);
+    expect(cascadeState.read(run.gameState).cascadeComboBonus).toBeGreaterThan(0);
     expect(run.gameState.getBlocksPopped()).toBe(5);
   });
 
@@ -216,7 +218,7 @@ describe('GameRun', () => {
     runFrame(run);
     runFrame(run);
 
-    expect(run.gameState.getCascadeCurrentChainDepth()).toBe(1);
+    expect(cascadeState.read(run.gameState).cascadeCurrentChainDepth).toBe(1);
     expect(run.gameState.getBlocksPopped()).toBe(2);
   });
 
@@ -241,7 +243,7 @@ describe('GameRun', () => {
     run.gameState.animating = false;
     runFrame(run);
 
-    expect(run.gameState.getCascadeCurrentChainDepth()).toBe(1);
+    expect(cascadeState.read(run.gameState).cascadeCurrentChainDepth).toBe(1);
     expect(run.gameState.getBlocksPopped()).toBe(3);
   });
 
@@ -259,12 +261,12 @@ describe('GameRun', () => {
       largestCluster: 0,
       blocksPopped: 0
     });
-    run.gameState.setPrecisionTargetSize(3);
+    precisionState.update(run.gameState, { precisionTargetSize: 3 });
 
     dispatchPointerUp(canvas);
     runFrame(run);
 
-    expect(run.gameState.getPrecisionStrikes()).toBe(1);
+    expect(precisionState.read(run.gameState).precisionStrikes).toBe(1);
     expect(run.gameState.getScore()).toBe(0);
     expect(run.gameState.getBlocksPopped()).toBe(0);
   });
@@ -288,7 +290,7 @@ describe('GameRun', () => {
     runFrame(run);
     const availableSizes = run.gameState.getAvailableClusterSizes();
 
-    expect(availableSizes).toContain(run.gameState.getPrecisionTargetSize());
+    expect(availableSizes).toContain(precisionState.read(run.gameState).precisionTargetSize);
   });
 
   it('renders HUD metrics before measuring canvas constraints on startup', () => {

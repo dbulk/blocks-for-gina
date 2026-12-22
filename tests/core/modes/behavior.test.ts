@@ -5,6 +5,7 @@ import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import { createState } from '../../fixtures/state';
 import type { ModeBehavior } from '@/core/modes/mode';
 import { seeded } from '@/core/random';
+import { precisionState } from '@/core/modes/precision';
 
 const setup = (modeId: string, grid: Array<Array<number | null>>, overrides = {}): { gameState: GameState, behavior: ModeBehavior, reportAutoPop: ReturnType<typeof vi.fn> } => {
   const gameState = new GameState(seeded(1));
@@ -63,18 +64,18 @@ describe('precision behavior', () => {
   it('keeps a resumed target that is still available', () => {
     const { gameState, behavior } = setup('precision', [[1, 1, 2], [3, 3, 3]], { precisionTargetSize: 3 });
     behavior.onStart(true);
-    expect(gameState.getPrecisionTargetSize()).toBe(3);
+    expect(precisionState.read(gameState).precisionTargetSize).toBe(3);
   });
 
   it('pops only an exact match', () => {
     const { gameState, behavior } = setup('precision', [[1, 1, 2], [3, 3, 3]], { precisionTargetSize: 3 });
     gameState.updateSelection({ row: 0, col: 0 });
     expect(behavior.onPop()).toBe(0);
-    expect(gameState.getPrecisionStrikes()).toBe(1);
+    expect(precisionState.read(gameState).precisionStrikes).toBe(1);
 
     gameState.updateSelection({ row: 1, col: 0 });
     expect(behavior.onPop()).toBe(3);
-    expect(gameState.getPrecisionStreak()).toBe(1);
+    expect(precisionState.read(gameState).precisionStreak).toBe(1);
   });
 });
 

@@ -181,14 +181,14 @@ class GameRun {
   private undo (): void {
     this.gameState.updateBlocks();
     if (this.canTimeTravel()) {
-      this.gameState.undo();
+      this.gameState.undo(this.mode.keptOnUndo);
     }
   }
 
   private redo (): void {
     this.gameState.updateBlocks();
     if (this.canTimeTravel()) {
-      this.gameState.redo();
+      this.gameState.redo(this.mode.keptOnUndo);
     }
   }
 

@@ -15,7 +15,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | Grid, clusters, gravity, board generation | `src/core/board.ts` |
 | Randomness, passed in from bootstrap as a seeded generator | `src/core/random.ts` |
 | Standard board size | `src/core/standardboard.ts` |
-| Counters that Cascade and Precision save | `src/core/gamemoderuntime.ts` |
+| State a mode saves, such as Cascade's chain or Precision's strikes | the mode's file, through `src/core/modes/modestate.ts` |
 | Frame loop, game over, when undo is allowed | `src/run/gamerun.ts` |
 | Canvas mouse and touch input | `src/run/runinput.ts` |
 | Toolbar actions / toolbar elements | `src/run/toolbarbindings.ts` / `src/presentation/uinodes.ts` |
@@ -43,13 +43,13 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 
 ## Easy to Break
 
-- **Saves:** `GameStateSnapshot` and `GameSettingsSnapshot` field names are the stored format. Renaming one breaks players' saves. `tests/bootstrap/run-lifecycle.integration.test.ts` loads a version 2 save.
+- **Saves:** `GameStateSnapshot`, `GameSettingsSnapshot` and `defineModeState` field names are the stored format. Renaming one breaks players' saves. `tests/bootstrap/run-lifecycle.integration.test.ts` loads a version 2 save.
 - **Storage keys:** `b4g` (saved run), `b4g_highscores_v1`, `b4g_sandbox_best_v1`, `b4g_prefs_v1`, `b4g_initials_v1`. Use `src/core/storage.ts`, never `localStorage` directly: it throws when storage is blocked.
 - **Listeners:** the page outlives each run. Anything a run attaches must take its abort `signal`, or it leaks into the next run.
 - **Mode ids:** never compare them outside `src/core/modes/`. Add a field to `GameMode` instead. When renaming an id, add the old one to `modeid.ts`.
-- **Mode state:** fields on a mode's behavior last for one run and are not saved or undone. State that must be goes in `gamemoderuntime.ts`.
+- **Mode state:** fields on a mode's behavior last for one run and are not saved or undone. State that must be goes in `GameState.modeState`, through `defineModeState`.
 - **Randomness:** nothing in `core/` or `run/` calls `Math.random`. Use the `random` passed in, so a board can be dealt again from its seed.
-- **Undo:** never gives back time or Precision strikes, and reverses a whole turn. Automatic pops pass `recordUndo: false`.
+- **Undo:** never gives back time or the fields in a mode's `keptOnUndo`, such as Precision strikes, and reverses a whole turn. Automatic pops pass `recordUndo: false`.
 - **Redrawing:** set `gameState.blocksDirty = true` after changing anything visible on the canvas.
 - **Layers:** `tests/architecture/boundaries.test.ts` fails on a forbidden import. `core/` imports from no other layer.
 - **Board checks:** in development and tests, `Board` throws on impossible boards such as floating blocks, so test grids must be valid for their gravity.
