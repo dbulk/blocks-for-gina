@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAME_MODES, getMode } from '@/core/modes';
 import canonicalModeId from '@/core/modes/modeid';
@@ -21,6 +22,11 @@ describe('mode definitions', () => {
     expect(idsWhere((mode) => !mode.competitive)).toEqual(['infinite', 'sandbox']);
     expect(idsWhere((mode) => mode.setup === 'custom')).toEqual(['sandbox']);
     expect(idsWhere((mode) => mode.gravity === 'up')).toEqual(['antigravity']);
+  });
+
+  it('has a public board for every competitive mode', () => {
+    const { boards } = JSON.parse(readFileSync('public/scores.json', 'utf8')) as { boards: object };
+    expect(Object.keys(boards)).toEqual(GAME_MODES.filter((mode) => mode.competitive).map((mode) => mode.id));
   });
 
   it('follows renamed ids and plays unknown ones as Classic', () => {

@@ -5,6 +5,7 @@ import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import { createState } from '../../fixtures/state';
 import type { ModeBehavior } from '@/core/modes/mode';
 import { seeded } from '@/core/random';
+import { cascadeState } from '@/core/modes/cascade';
 import { precisionState } from '@/core/modes/precision';
 
 const setup = (modeId: string, grid: Array<Array<number | null>>, overrides = {}): { gameState: GameState, behavior: ModeBehavior, reportAutoPop: ReturnType<typeof vi.fn> } => {
@@ -60,7 +61,59 @@ describe('cascade behavior', () => {
   });
 });
 
+describe('cascade chains', () => {
+  const playTurn = (grid: Array<Array<number | null>>): GameState => {
+    const { gameState, behavior } = setup('cascade', grid);
+    gameState.updateSelection({ row: 0, col: 0 });
+    behavior.onPop();
+    gameState.updateBlocks();
+    gameState.animating = false;
+    behavior.onTick();
+    gameState.updateBlocks();
+    return gameState;
+  };
+
+  it('doubles the follow-up and counts the extra as combo bonus', () => {
+    const gameState = playTurn([[1, 2, 3], [1, 3, 3]]);
+    expect(gameState.getScore()).toBe(20 + 2 * 45);
+    expect(cascadeState.read(gameState)).toEqual({
+      cascadeCurrentChainDepth: 2, cascadeBestChainDepth: 2, cascadeComboBonus: 45, cascadeFollowUpMinSize: null
+    });
+  });
+
+  it.each([
+    ['a pair', [[1, 1], [2, 2]], 2],
+    ['a cluster smaller than the opening', [[1, 2, 3], [1, 2, 3], [1, 2, 4], [1, 5, 6]], 4]
+  ])('does not follow up with %s', (_what, grid, popped) => {
+    const gameState = playTurn(grid);
+    expect(gameState.getBlocksPopped()).toBe(popped);
+    expect(cascadeState.read(gameState).cascadeCurrentChainDepth).toBe(1);
+  });
+});
+
 describe('precision behavior', () => {
+  it('raises the score by a quarter for each hit in a row, up to double, until a miss', () => {
+    const { gameState, behavior } = setup('precision', [[1, 1, 2, 2, 2]], { precisionTargetSize: 2 });
+    const hit = (streak: number): number => {
+      gameState.deserialize(createState([[1, 1, 2, 2, 2]], { precisionTargetSize: 2, precisionStreak: streak }));
+      gameState.updateSelection({ row: 0, col: 0 });
+      behavior.onPop();
+      return gameState.getScore();
+    };
+    expect([0, 1, 2, 3, 4, 9].map(hit)).toEqual([20, 25, 30, 35, 40, 40]);
+
+    gameState.updateBlocks();
+    gameState.updateSelection({ row: 0, col: 0 });
+    behavior.onPop();
+    expect(precisionState.read(gameState)).toMatchObject({ precisionStrikes: 1, precisionStreak: 0 });
+  });
+
+  it('picks another target when the board no longer has it', () => {
+    const { gameState, behavior } = setup('precision', [[1, 1], [2, 3]], { precisionTargetSize: 9 });
+    behavior.onTick();
+    expect(precisionState.read(gameState).precisionTargetSize).toBe(2);
+  });
+
   it('keeps a resumed target that is still available', () => {
     const { gameState, behavior } = setup('precision', [[1, 1, 2], [3, 3, 3]], { precisionTargetSize: 3 });
     behavior.onStart(true);

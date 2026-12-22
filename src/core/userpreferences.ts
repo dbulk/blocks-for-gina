@@ -46,14 +46,6 @@ class UserPreferences {
     this.ensureBlockColorCapacity(SANDBOX_MAX_BLOCK_TYPES);
   }
 
-  resetToDefaults (): void {
-    this.isMusicEnabled = true;
-    this.isSoundEnabled = true;
-    this.blockStyle = DEFAULT_BLOCK_STYLE;
-    this.blockColors = [...DEFAULT_BLOCK_COLORS];
-    this.save();
-  }
-
   ensureBlockColorCapacity (requiredCount: number): void {
     const target = Math.max(1, Math.round(requiredCount));
     while (this.blockColors.length < target) {
@@ -96,5 +88,3 @@ class UserPreferences {
 }
 
 export default UserPreferences;
-export { DEFAULT_BLOCK_COLORS };
-export type { PreferencesPayload };

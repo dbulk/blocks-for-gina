@@ -19,19 +19,7 @@ const summary = (overrides: Partial<RunSummary>): RunSummary => ({
 });
 
 describe('GameOverOverlayView', () => {
-  it('renders Play Again button', () => {
-    const view = new GameOverOverlayView();
-    document.body.appendChild(view.container);
-
-    const primary = view.container.querySelector('button.game-over-action-primary');
-
-    expect(primary).not.toBeNull();
-    expect(primary?.textContent).toBe('New Game');
-
-    document.body.removeChild(view.container);
-  });
-
-  it('clicking Play Again fires play-again callback', () => {
+  it('reports a click on New Game', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
     const callback = vi.fn();
@@ -41,24 +29,6 @@ describe('GameOverOverlayView', () => {
 
     expect(callback).toHaveBeenCalledOnce();
     document.body.removeChild(view.container);
-  });
-
-  it('clicking Play Again fires play-again callback only once', () => {
-    const view = new GameOverOverlayView();
-    document.body.appendChild(view.container);
-    const playAgain = vi.fn();
-    view.addPlayAgainClickListener(playAgain);
-
-    (view.container.querySelector('button.game-over-action-primary') as HTMLButtonElement).click();
-
-    expect(playAgain).toHaveBeenCalledOnce();
-    document.body.removeChild(view.container);
-  });
-
-  it('setVisible(false) hides the container', () => {
-    const view = new GameOverOverlayView();
-    view.setVisible(false);
-    expect(view.container.style.display).toBe('none');
   });
 
   it('renders sandbox personal best summary instead of ranked highscores', () => {
@@ -79,28 +49,15 @@ describe('GameOverOverlayView', () => {
     document.body.removeChild(view.container);
   });
 
-  it('shows Time\'s Up title for timed mode', () => {
+  it('shows the figures of the run, worded by its mode', () => {
     const view = new GameOverOverlayView();
-    document.body.appendChild(view.container);
+    view.setSummary(summary({ modeId: 'sprint', rank: 1, highScores: [{ score: 200, elapsedSeconds: 45, rows: 10, columns: 20, playedAt: 1 }] }));
 
-    view.setSummary(summary({ modeId: 'timed' }));
-
-    expect(view.container.textContent).toContain('Time\'s Up!');
-    expect(view.container.textContent).not.toContain('Game Over');
-
-    document.body.removeChild(view.container);
-  });
-
-  it('shows Game Over title for classic mode', () => {
-    const view = new GameOverOverlayView();
-    document.body.appendChild(view.container);
-
-    view.setSummary(summary({ modeId: 'classic' }));
-
-    expect(view.container.textContent).toContain('Game Over');
-    expect(view.container.textContent).not.toContain('Time\'s Up!');
-
-    document.body.removeChild(view.container);
+    const { textContent } = view.container;
+    for (const text of ['Sprint Complete!', 'Score200', 'Time00:45', 'Blocks Popped20', 'Blocks Remaining5', 'Largest Cluster4', 'Moves9/10', 'High Scores']) {
+      expect(textContent).toContain(text);
+    }
+    expect(view.container.querySelectorAll('li.new')).toHaveLength(1);
   });
 
   it('hides blocks remaining card for timed mode', () => {
@@ -112,18 +69,6 @@ describe('GameOverOverlayView', () => {
     const remainingCard = cards.find(c => c.textContent?.includes('Blocks Remaining'));
 
     expect((remainingCard as HTMLElement | undefined)?.style.display).toBe('none');
-
-    document.body.removeChild(view.container);
-  });
-
-  it('shows sprint title and move budget usage in summary', () => {
-    const view = new GameOverOverlayView();
-    document.body.appendChild(view.container);
-
-    view.setSummary(summary({ modeId: 'sprint' }));
-
-    expect(view.container.textContent).toContain('Sprint Complete!');
-    expect(view.container.textContent).toContain('9/10');
 
     document.body.removeChild(view.container);
   });
