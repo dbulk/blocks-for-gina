@@ -1,4 +1,4 @@
-import type { RunContext, RunSetup, RunSource } from '@/events/events';
+import type { RunContext, RunSetup } from '@/core/runcontext';
 
 const DEFAULT_RUN_SETUP: RunSetup = {
   numRows: 10,
@@ -14,11 +14,9 @@ const createRunSetup = (overrides: Partial<RunSetup> = {}): RunSetup => ({
 
 const createRunContext = (
   modeId: string,
-  source: RunSource = 'modeSelect',
   setupOverrides: Partial<RunSetup> = {}
 ): RunContext => ({
   modeId,
-  source,
   setup: createRunSetup(setupOverrides)
 });
 

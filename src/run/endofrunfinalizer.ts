@@ -1,11 +1,10 @@
 import { getMode } from '@/core/modes';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
-import GameEventBus from '@/events/eventbus';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest, type HighScoreEntry } from '@/persistence/highscores';
 import type { PublicBoard, Scores } from '@/persistence/publicscores';
 import type GameState from '@/core/gamestate';
-import type { GameEndedEvent, RunContext } from '@/events/events';
+import type { RunContext } from '@/core/runcontext';
 
 interface EndOfRunView {
   setSessionUIState: (state: 'gameOverSummary') => void
@@ -26,7 +25,6 @@ interface EndOfRunView {
 }
 
 interface EndOfRunFinalizerDependencies {
-  eventBus: GameEventBus
   highScores: LocalHighScores
   sandboxBest: LocalSandboxBest
   sessionStorage: SessionStorage
@@ -49,7 +47,6 @@ const isStandardBoard = ({ numRows, numColumns, numBlockTypes }: RunContext['set
   numBlockTypes === STANDARD_RUN_SETUP.numBlockTypes;
 
 class EndOfRunFinalizer {
-  private readonly eventBus: GameEventBus;
   private readonly highScores: LocalHighScores;
   private readonly sandboxBest: LocalSandboxBest;
   private readonly sessionStorage: SessionStorage;
@@ -58,7 +55,6 @@ class EndOfRunFinalizer {
   private readonly now: () => number;
 
   constructor (dependencies: EndOfRunFinalizerDependencies) {
-    this.eventBus = dependencies.eventBus;
     this.highScores = dependencies.highScores;
     this.sandboxBest = dependencies.sandboxBest;
     this.sessionStorage = dependencies.sessionStorage;
@@ -69,10 +65,9 @@ class EndOfRunFinalizer {
 
   finalize (input: FinalizeRunInput): void {
     const { modeId, runContext, gameState, clockText } = input;
-    const elapsedSeconds = gameState.getPlayedDurationSeconds();
     const entry: HighScoreEntry = {
       score: gameState.getScore(),
-      elapsedSeconds,
+      elapsedSeconds: gameState.getPlayedDurationSeconds(),
       rows: runContext.setup.numRows,
       columns: runContext.setup.numColumns,
       playedAt: this.now()
@@ -104,17 +99,6 @@ class EndOfRunFinalizer {
       sandboxBestResult?.isNewBest ?? false,
       publicBoard
     );
-
-    const gameEndedEvent: GameEndedEvent = {
-      type: 'gameEnded',
-      modeId,
-      score: gameState.getScore(),
-      playedSeconds: elapsedSeconds,
-      blocksPopped: gameState.getBlocksPopped(),
-      largestCluster: gameState.getLargestCluster(),
-      runContext
-    };
-    this.eventBus.emit('gameEnded', gameEndedEvent);
   }
 }
 

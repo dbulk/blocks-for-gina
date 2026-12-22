@@ -34,7 +34,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 
 ## Life of a Run
 
-1. Bootstrap builds a `RunContext` (mode, source, board setup) from the menu, the Sandbox form or a save, disposes the previous run, and creates a `GameRun`.
+1. Bootstrap builds a `RunContext` (mode and board setup) from the menu, the Sandbox form or a save, disposes the previous run, and creates a `GameRun`.
 2. `GameRun` starts in its constructor: it creates or restores the board, then attaches input, toolbar and save listeners.
 3. A click selects a cluster and calls the mode's `onPop()`, which calls `GameState.doPop()`. Score changes at once; the blocks leave the board on the next tick, in `updateBlocks()`.
 4. Each tick applies a pending pop, draws if `blocksDirty`, calls the mode's `onTick()`, then checks its `isOver()`. Sliding blocks run in a separate `animate()` loop.
@@ -51,7 +51,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 - **Randomness:** nothing in `core/` or `run/` calls `Math.random`. Use the `random` passed in, so a board can be dealt again from its seed.
 - **Undo:** never gives back time or Precision strikes, and reverses a whole turn. Automatic pops pass `recordUndo: false`.
 - **Redrawing:** set `gameState.blocksDirty = true` after changing anything visible on the canvas.
-- **Layers:** `tests/architecture/boundaries.test.ts` fails on a forbidden import. `core/` may import only event types from other layers.
+- **Layers:** `tests/architecture/boundaries.test.ts` fails on a forbidden import. `core/` imports from no other layer.
 - **Board checks:** in development and tests, `Board` throws on impossible boards such as floating blocks, so test grids must be valid for their gravity.
 
 ## Tests

@@ -181,11 +181,11 @@ describe('Blocks4Gina mode flow integration', () => {
     expect(state.gameRunCtor).toHaveBeenCalledOnce();
 
     const [, runContext, , , dependencies] = state.gameRunCtor.mock.calls[0];
-    expect(runContext).toEqual({ modeId: 'timed', source: 'modeSelect', setup: STANDARD_RUN_SETUP });
+    expect(runContext).toEqual({ modeId: 'timed', setup: STANDARD_RUN_SETUP });
     expect((dependencies as { savedState?: unknown }).savedState).toBeUndefined();
   });
 
-  it('routes sandbox mode through setup and starts sandbox run with setup source', () => {
+  it('routes sandbox mode through setup and starts the run with the board chosen', () => {
     const element = document.createElement('blocks-4-gina');
     document.body.appendChild(element);
 
@@ -200,13 +200,12 @@ describe('Blocks4Gina mode flow integration', () => {
     const [, runContext, , , dependencies] = state.gameRunCtor.mock.calls[0];
     expect(runContext).toEqual({
       modeId: 'sandbox',
-      source: 'sandboxSetup',
       setup: { numRows: 8, numColumns: 12, numBlockTypes: 6, clusterStrength: 0.3 }
     });
     expect((dependencies as { savedState?: unknown }).savedState).toBeUndefined();
   });
 
-  it('resumes saved run using saved mode and resume source', () => {
+  it('resumes saved run using saved mode and board', () => {
     storeSnapshot('sprint');
 
     const element = document.createElement('blocks-4-gina');
@@ -220,7 +219,7 @@ describe('Blocks4Gina mode flow integration', () => {
     expect(state.gameRunCtor).toHaveBeenCalledOnce();
 
     const [, runContext, , , dependencies] = state.gameRunCtor.mock.calls[0];
-    expect(runContext).toMatchObject({ modeId: 'sprint', source: 'resume', setup: { numRows: 2, numColumns: 2, numBlockTypes: 5 } });
+    expect(runContext).toMatchObject({ modeId: 'sprint', setup: { numRows: 2, numColumns: 2, numBlockTypes: 5 } });
     expect(dependencies).toMatchObject({ savedState: { griddata: [[1, 1], [2, 3]], score: 10 } });
   });
 

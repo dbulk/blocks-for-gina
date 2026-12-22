@@ -1,5 +1,5 @@
 import type { Random } from '@/core/random';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
 interface Coordinate {
   row: number

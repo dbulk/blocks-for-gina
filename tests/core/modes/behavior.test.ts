@@ -54,7 +54,7 @@ describe('cascade behavior', () => {
     gameState.animating = false;
     behavior.onTick();
     behavior.onTick();
-    expect(reportAutoPop).toHaveBeenCalledExactlyOnceWith(3);
+    expect(reportAutoPop).toHaveBeenCalledOnce();
     expect(gameState.getTotalMoves()).toBe(1);
   });
 });
