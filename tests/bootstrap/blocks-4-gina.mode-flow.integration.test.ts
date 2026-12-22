@@ -74,6 +74,7 @@ vi.mock('@/run/gamerun', () => ({
     }
 
     dispose (): void {}
+    leave (): void {}
   }
 }));
 
