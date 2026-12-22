@@ -1,4 +1,6 @@
 import type { HighScoreEntry } from '@/persistence/highscores';
+import type { PublicBoard } from '@/persistence/publicscores';
+import HighScoreView from '@/presentation/highscoreview';
 import formatDuration from '@/core/formatduration';
 import { getMode } from '@/core/modes';
 
@@ -21,21 +23,13 @@ class GameOverOverlayView {
 
   constructor () {
     this.container = document.createElement('div');
+    this.container.className = 'game-over-backdrop';
     this.container.style.display = 'none';
     this.container.style.opacity = '0';
-    this.container.style.transition = `opacity ${this.fadeDurationMs}ms ease, transform ${this.fadeDurationMs}ms ease`;
-    this.container.style.position = 'absolute';
-    this.container.style.left = '50%';
-    this.container.style.top = '50%';
-    this.container.style.transform = 'translate(-50%, -46%) scale(0.98)';
-    this.container.style.width = 'min(90%, 420px)';
-    this.container.style.padding = '10px 12px';
-    this.container.style.border = '2px solid #0089b3';
-    this.container.style.borderRadius = '8px';
-    this.container.style.color = '#fff';
-    this.container.style.textAlign = 'center';
-    this.container.style.userSelect = 'none';
-    this.container.style.backgroundColor = 'rgba(0, 0, 0, 0.45)';
+    this.container.style.transition = `opacity ${this.fadeDurationMs}ms ease`;
+
+    const panel = document.createElement('div');
+    panel.className = 'game-over-panel';
 
     this.title = document.createElement('div');
     this.title.textContent = 'Game Over';
@@ -45,7 +39,7 @@ class GameOverOverlayView {
     this.metricsGrid = document.createElement('div');
     this.metricsGrid.style.marginTop = '10px';
     this.metricsGrid.style.display = 'grid';
-    this.metricsGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(150px, 1fr))';
+    this.metricsGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(110px, 1fr))';
     this.metricsGrid.style.gap = '8px';
 
     this.scoreValue = this.createMetricCell('Score');
@@ -77,27 +71,20 @@ class GameOverOverlayView {
     actionRow.className = 'game-over-action-row';
     actionRow.appendChild(this.playAgainButton);
 
-    this.container.appendChild(this.title);
-    this.container.appendChild(this.metricsGrid);
-    this.container.appendChild(this.leaderboardTitle);
-    this.container.appendChild(this.leaderboardList);
-    this.container.appendChild(actionRow);
+    panel.append(this.title, this.metricsGrid, this.leaderboardTitle, this.leaderboardList, actionRow);
+    this.container.appendChild(panel);
   }
 
   setVisible (onoff: boolean): void {
-    if (onoff) {
-      this.container.style.display = 'block';
-      this.container.style.opacity = '0';
-      this.container.style.transform = 'translate(-50%, -46%) scale(0.98)';
-      this.container.getBoundingClientRect();
-      this.container.style.opacity = '1';
-      this.container.style.transform = 'translate(-50%, -50%) scale(1)';
+    this.container.style.opacity = '0';
+    if (!onoff) {
+      this.container.style.display = 'none';
       return;
     }
-
-    this.container.style.opacity = '0';
-    this.container.style.transform = 'translate(-50%, -46%) scale(0.98)';
-    this.container.style.display = 'none';
+    this.container.style.display = 'flex';
+    this.container.scrollTop = 0;
+    this.container.getBoundingClientRect();
+    this.container.style.opacity = '1';
   }
 
   setSummary (
@@ -111,7 +98,8 @@ class GameOverOverlayView {
     highScores: HighScoreEntry[],
     rank: number | null,
     sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean
+    isNewSandboxBest: boolean,
+    publicBoard?: PublicBoard
   ): void {
     const { name, competitive, summary } = getMode(modeId);
     this.title.textContent = summary.title;
@@ -126,7 +114,7 @@ class GameOverOverlayView {
       this.renderPersonalBest(name, sandboxBest, isNewSandboxBest);
       return;
     }
-    this.renderLeaderboard(highScores, rank);
+    this.renderLeaderboard(modeId, score, highScores, rank, publicBoard);
   }
 
   addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
@@ -166,57 +154,12 @@ class GameOverOverlayView {
     return { value, card };
   }
 
-  private renderLeaderboard (highScores: HighScoreEntry[], rank: number | null): void {
+  private renderLeaderboard (modeId: string, score: number, highScores: HighScoreEntry[], rank: number | null, publicBoard?: PublicBoard): void {
     this.leaderboardTitle.textContent = 'High Scores';
-    this.leaderboardList.textContent = '';
-
-    if (highScores.length === 0) {
-      const empty = document.createElement('div');
-      empty.textContent = 'No scores yet.';
-      empty.style.fontSize = '13px';
-      empty.style.color = '#ccc';
-      this.leaderboardList.appendChild(empty);
-      return;
-    }
-
-    const topToShow = highScores.slice(0, 5);
-    for (let i = 0; i < topToShow.length; i++) {
-      const entry = topToShow[i];
-      const row = document.createElement('div');
-      row.style.display = 'grid';
-      row.style.gridTemplateColumns = '28px 1fr auto';
-      row.style.gap = '8px';
-      row.style.alignItems = 'center';
-      row.style.fontSize = '13px';
-      row.style.padding = '3px 6px';
-      row.style.borderRadius = '6px';
-      row.style.backgroundColor = rank === i + 1 ? 'rgba(0, 137, 179, 0.18)' : 'rgba(0, 0, 0, 0.2)';
-
-      const place = document.createElement('span');
-      place.textContent = `#${i + 1}`;
-      place.style.color = '#d5f4ff';
-
-      const detail = document.createElement('span');
-      detail.textContent = `${entry.score} pts • ${entry.rows}x${entry.columns}`;
-      detail.style.color = '#fff';
-
-      const time = document.createElement('span');
-      time.textContent = formatDuration(entry.elapsedSeconds);
-      time.style.color = '#ccc';
-
-      row.appendChild(place);
-      row.appendChild(detail);
-      row.appendChild(time);
-      this.leaderboardList.appendChild(row);
-    }
-
-    if (rank !== null && rank > 5) {
-      const note = document.createElement('div');
-      note.textContent = `Your rank: #${rank}`;
-      note.style.marginTop = '4px';
-      note.style.fontSize = '12px';
-      note.style.color = '#9dcfdf';
-      this.leaderboardList.appendChild(note);
+    const view = new HighScoreView({ mine: highScores, place: rank === null ? -1 : rank - 1, board: publicBoard?.board ?? modeId });
+    this.leaderboardList.replaceChildren(view.element);
+    if (publicBoard !== undefined) {
+      void view.connect(publicBoard.scores, score);
     }
   }
 

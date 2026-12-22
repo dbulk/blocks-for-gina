@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 - 2026-12-21
 
+- High scores for everyone, this week and all time, in every mode but Sandbox and Infinite, on sites that keep them. Enter three initials when you make a table
+- A High Scores button on the menu, and the end of a game lists your ten best rather than five
 - The game starts and plays when the browser blocks storage. It just doesn't remember saved games, high scores or settings
 - The volume slider on a site around the game should now work on iPhones and iPads, where it could only mute
 

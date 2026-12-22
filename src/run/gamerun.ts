@@ -8,6 +8,7 @@ import type UserPreferences from '@/core/userpreferences';
 import GameEventBus from '@/events/eventbus';
 import type { RunContext } from '@/events/events';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
+import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
 import type HTMLInterface from '@/presentation/htmlinterface';
 import ScoreBoard from '@/presentation/scoreboard';
@@ -31,6 +32,8 @@ interface GameRunDependencies {
   /** Deals the boards and refills. The same numbers and the same play give the same blocks. */
   random: Random
   savedState?: GameStateSnapshot
+  /** Public scores, if the page around the game keeps them */
+  scores?: Scores
   eventBus?: GameEventBus
   gameLoopManager?: GameLoopManager
   sessionStorage?: SessionStorage
@@ -89,11 +92,15 @@ class GameRun {
       highScores: dependencies.highScores ?? new LocalHighScores(),
       sandboxBest: dependencies.sandboxBest ?? new LocalSandboxBest(),
       sessionStorage,
-      page
+      page,
+      scores: dependencies.scores
     });
     this.eventBus.on('blocksPopped', () => { this.audioController.playSoundEffect(); });
 
     this.start(dependencies.savedState);
+    if (this.mode.competitive) {
+      dependencies.scores?.start();
+    }
 
     const goHome = (): void => { this.returnToModeSelect(); };
     attachRunInput({ canvas: page.canvas, renderer, gameState, onPop: () => { this.pop(); }, signal });

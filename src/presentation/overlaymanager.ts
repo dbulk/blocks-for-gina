@@ -1,6 +1,6 @@
-type SessionUIState = 'modeSelect' | 'sandboxSetup' | 'preGame' | 'inGame' | 'paused' | 'gameOverSummary';
+type SessionUIState = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'preGame' | 'inGame' | 'paused' | 'gameOverSummary';
 
-type OverlayKey = 'modeSelect' | 'sandboxSetup' | 'start' | 'gameOver';
+type OverlayKey = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'start' | 'gameOver';
 
 interface OverlayView {
   container: HTMLDivElement
@@ -26,6 +26,7 @@ class OverlayManager {
         this.setLayerVisibility(true);
         this.setOverlayVisibility('modeSelect', true);
         this.setOverlayVisibility('sandboxSetup', false);
+        this.setOverlayVisibility('highScores', false);
         this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
         return;
@@ -33,6 +34,15 @@ class OverlayManager {
         this.setLayerVisibility(true);
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', true);
+        this.setOverlayVisibility('highScores', false);
+        this.setOverlayVisibility('start', false);
+        this.setOverlayVisibility('gameOver', false);
+        return;
+      case 'highScores':
+        this.setLayerVisibility(true);
+        this.setOverlayVisibility('modeSelect', false);
+        this.setOverlayVisibility('sandboxSetup', false);
+        this.setOverlayVisibility('highScores', true);
         this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
         return;
@@ -40,6 +50,7 @@ class OverlayManager {
         this.setLayerVisibility(true);
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
+        this.setOverlayVisibility('highScores', false);
         this.setOverlayVisibility('start', true);
         this.setOverlayVisibility('gameOver', false);
         return;
@@ -47,6 +58,7 @@ class OverlayManager {
         this.setLayerVisibility(true);
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
+        this.setOverlayVisibility('highScores', false);
         this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', true);
         return;
@@ -56,6 +68,7 @@ class OverlayManager {
         this.setLayerVisibility(false);
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
+        this.setOverlayVisibility('highScores', false);
         this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
     }
