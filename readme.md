@@ -13,7 +13,7 @@ Unzip the [latest release](https://github.com/dbulk/blocks-for-gina/releases/lat
 <blocks-4-gina style="height: 700px"></blocks-4-gina>
 ```
 
-It fills the box it's given, so give it a height. The `index.html` in the folder plays it on a page of its own. Saved games, the player's ten best in each mode, their initials and settings are kept in `localStorage`, under keys starting with `b4g`.
+It fills the box it's given, so give it a height. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. Saved games, the player's ten best in each mode, their initials and settings are kept in `localStorage`, under keys starting with `b4g`.
 
 ### Sound
 
