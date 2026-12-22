@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import Board, { findClusterAt, findClusters } from '@/core/board';
+import { seeded } from '@/core/random';
 
 const makeBoard = (grid: Array<Array<number | null>>, gravity: 'down' | 'up' = 'down'): Board => {
-  const board = new Board();
+  const board = new Board(seeded(1));
   board.setGravityDirection(gravity);
   board.load(grid);
   return board;
@@ -47,5 +48,21 @@ describe('Board', () => {
     expect(board.refillFromTop(3)).toBe(true);
     expect(board.refillFromTop(3)).toBe(false);
     expect(board.countBlocks()).toBe(4);
+  });
+
+  it('deals and refills the same blocks from the same seed', () => {
+    const deal = (seed: number): unknown[] => {
+      const board = new Board(seeded(seed));
+      const setup = { numRows: 6, numColumns: 8, numBlockTypes: 5, clusterStrength: 0.3 };
+      board.generate(setup);
+      const first = board.toGrid();
+      board.remove([{ row: 0, col: 0 }, { row: 0, col: 1 }]);
+      board.refillFromTop(5);
+      const refilled = board.toGrid();
+      board.reshuffle(setup);
+      return [first, refilled, board.toGrid()];
+    };
+    expect(deal(7)).toEqual(deal(7));
+    expect(deal(7)).not.toEqual(deal(8));
   });
 });

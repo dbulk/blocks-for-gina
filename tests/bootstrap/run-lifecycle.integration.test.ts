@@ -2,6 +2,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatchPointerUp } from '../fixtures/gamerun';
+import * as randomness from '@/core/random';
 
 // Uses the real page and game run; only canvas drawing and audio are faked.
 const spies = vi.hoisted(() => ({ audioCreated: 0, sound: vi.fn(), pauseMusic: vi.fn() }));
@@ -92,7 +93,7 @@ describe('run lifecycle', () => {
 
   it('reacts once per click and saves once after several runs', () => {
     // all blocks one colour, so any click pops
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.spyOn(randomness, 'seeded').mockReturnValue(() => 0);
     start('Classic');
     button('Home').click();
     start('Timed');

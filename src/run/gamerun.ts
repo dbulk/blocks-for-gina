@@ -3,6 +3,7 @@ import formatDuration from '@/core/formatduration';
 import GameState, { type GameStateSnapshot } from '@/core/gamestate';
 import { getMode } from '@/core/modes';
 import type { GameMode, ModeBehavior } from '@/core/modes/mode';
+import type { Random } from '@/core/random';
 import type UserPreferences from '@/core/userpreferences';
 import GameEventBus from '@/events/eventbus';
 import type { RunContext } from '@/events/events';
@@ -27,6 +28,8 @@ type RunPhase = 'playing' | 'ending' | 'ended';
 
 interface GameRunDependencies {
   audioController: AudioController
+  /** Deals the boards and refills. The same numbers and the same play give the same blocks. */
+  random: Random
   savedState?: GameStateSnapshot
   eventBus?: GameEventBus
   gameLoopManager?: GameLoopManager
@@ -37,7 +40,7 @@ interface GameRunDependencies {
 
 /** One play-through, from the first board to the summary. Starts on construction; call dispose() when done. */
 class GameRun {
-  readonly gameState = new GameState();
+  readonly gameState: GameState;
   private readonly renderer: Renderer;
   private readonly runContext: RunContext;
   private readonly prefs: UserPreferences;
@@ -62,7 +65,8 @@ class GameRun {
     page: HTMLInterface,
     dependencies: GameRunDependencies
   ) {
-    const { gameState } = this;
+    const gameState = new GameState(dependencies.random);
+    this.gameState = gameState;
     const { signal } = this.teardown;
     const sessionStorage = dependencies.sessionStorage ?? new SessionStorage();
     this.renderer = renderer;

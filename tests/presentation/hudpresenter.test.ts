@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import GameState from '@/core/gamestate';
 import HudPresenter from '@/presentation/hudpresenter';
+import { seeded } from '@/core/random';
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
-  const state = new GameState();
+  const state = new GameState(seeded(1));
   state.deserialize({
     griddata,
     score,

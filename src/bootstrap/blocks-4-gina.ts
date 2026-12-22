@@ -5,6 +5,7 @@ import AudioController, { type Channel } from '@/audio/audiocontroller';
 import UserPreferences from '@/core/userpreferences';
 import PreferencesPresenter from '@/presentation/preferencespresenter';
 import { GAME_MODES, getMode } from '@/core/modes';
+import { seeded } from '@/core/random';
 import Renderer from '@/rendering/renderer';
 import SessionStorage from '@/persistence/sessionstorage';
 import type { GameStateSnapshot } from '@/core/gamestate';
@@ -80,7 +81,12 @@ class Blocks4Gina extends HTMLElement {
     const startRun = (runContext: RunContext, savedState?: GameStateSnapshot): void => {
       activeRun?.dispose();
       page.setSessionUIState('inGame');
-      activeRun = new GameRun(renderer, runContext, prefs, page, { audioController, sessionStorage, savedState });
+      activeRun = new GameRun(renderer, runContext, prefs, page, {
+        audioController,
+        random: seeded(Date.now()),
+        sessionStorage,
+        savedState
+      });
     };
 
     const resumeGame = (): void => {
