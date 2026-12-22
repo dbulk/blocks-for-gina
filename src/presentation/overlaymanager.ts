@@ -1,6 +1,6 @@
-type SessionUIState = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'preGame' | 'inGame' | 'paused' | 'gameOverSummary';
+type SessionUIState = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'inGame' | 'gameOverSummary';
 
-type OverlayKey = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'start' | 'gameOver';
+type OverlayKey = 'modeSelect' | 'sandboxSetup' | 'highScores' | 'gameOver';
 
 interface OverlayView {
   container: HTMLDivElement
@@ -27,7 +27,6 @@ class OverlayManager {
         this.setOverlayVisibility('modeSelect', true);
         this.setOverlayVisibility('sandboxSetup', false);
         this.setOverlayVisibility('highScores', false);
-        this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
         return;
       case 'sandboxSetup':
@@ -35,7 +34,6 @@ class OverlayManager {
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', true);
         this.setOverlayVisibility('highScores', false);
-        this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
         return;
       case 'highScores':
@@ -43,15 +41,6 @@ class OverlayManager {
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
         this.setOverlayVisibility('highScores', true);
-        this.setOverlayVisibility('start', false);
-        this.setOverlayVisibility('gameOver', false);
-        return;
-      case 'preGame':
-        this.setLayerVisibility(true);
-        this.setOverlayVisibility('modeSelect', false);
-        this.setOverlayVisibility('sandboxSetup', false);
-        this.setOverlayVisibility('highScores', false);
-        this.setOverlayVisibility('start', true);
         this.setOverlayVisibility('gameOver', false);
         return;
       case 'gameOverSummary':
@@ -59,17 +48,14 @@ class OverlayManager {
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
         this.setOverlayVisibility('highScores', false);
-        this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', true);
         return;
       case 'inGame':
-      case 'paused':
       default:
         this.setLayerVisibility(false);
         this.setOverlayVisibility('modeSelect', false);
         this.setOverlayVisibility('sandboxSetup', false);
         this.setOverlayVisibility('highScores', false);
-        this.setOverlayVisibility('start', false);
         this.setOverlayVisibility('gameOver', false);
     }
   }
