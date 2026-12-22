@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The game starts and plays when the browser blocks storage. It just doesn't remember saved games, high scores or settings
+- The volume slider on a site around the game should now work on iPhones and iPads, where it could only mute
 
 ## v0.1.1 - 2026-12-20
 
