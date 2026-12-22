@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 5" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="y" x2="1" y2="1"><stop stop-color="#f6fb90"/><stop offset="1" stop-color="#b9db4f"/></linearGradient>
+    <linearGradient id="r" x2="1" y2="1"><stop stop-color="#ffb0ab"/><stop offset="1" stop-color="#ff7567"/></linearGradient>
+    <linearGradient id="p" x2="1" y2="1"><stop stop-color="#c4aeff"/><stop offset="1" stop-color="#8c6af3"/></linearGradient>
+    <linearGradient id="i" x2="1" y2="1"><stop stop-color="#6d52dc"/><stop offset="1" stop-color="#7962f4"/></linearGradient>
+    <linearGradient id="b" x2="1" y2="1"><stop stop-color="#8bcfff"/><stop offset="1" stop-color="#5990f8"/></linearGradient>
+    <linearGradient id="t" x2="1" y2="1"><stop stop-color="#38c6c5"/><stop offset="1" stop-color="#098488"/></linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1" height="1" fill="url(#y)"/>
+  <rect x="1" y="0" width="1" height="1" fill="url(#y)"/>
+  <rect x="2" y="0" width="1" height="1" fill="url(#y)"/>
+  <rect x="3" y="0" width="1" height="1" fill="url(#r)"/>
+  <rect x="4" y="0" width="1" height="1" fill="url(#r)"/>
+  <rect x="0" y="1" width="1" height="1" fill="url(#y)"/>
+  <rect x="1" y="1" width="1" height="1" fill="url(#y)"/>
+  <rect x="2" y="1" width="1" height="1" fill="url(#y)"/>
+  <rect x="3" y="1" width="1" height="1" fill="url(#r)"/>
+  <rect x="4" y="1" width="1" height="1" fill="url(#p)"/>
+  <rect x="0" y="2" width="1" height="1" fill="url(#i)"/>
+  <rect x="1" y="2" width="1" height="1" fill="url(#r)"/>
+  <rect x="2" y="2" width="1" height="1" fill="url(#r)"/>
+  <rect x="3" y="2" width="1" height="1" fill="url(#b)"/>
+  <rect x="4" y="2" width="1" height="1" fill="url(#b)"/>
+  <rect x="0" y="3" width="1" height="1" fill="url(#i)"/>
+  <rect x="1" y="3" width="1" height="1" fill="url(#r)"/>
+  <rect x="2" y="3" width="1" height="1" fill="url(#r)"/>
+  <rect x="3" y="3" width="1" height="1" fill="url(#r)"/>
+  <rect x="4" y="3" width="1" height="1" fill="url(#t)"/>
+  <rect x="0" y="4" width="1" height="1" fill="url(#i)"/>
+  <rect x="1" y="4" width="1" height="1" fill="url(#i)"/>
+  <rect x="2" y="4" width="1" height="1" fill="url(#r)"/>
+  <rect x="3" y="4" width="1" height="1" fill="url(#b)"/>
+  <rect x="4" y="4" width="1" height="1" fill="url(#t)"/>
+</svg>
