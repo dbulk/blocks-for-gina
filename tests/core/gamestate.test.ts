@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import GameState from '@/core/gamestate';
+import { seeded } from '@/core/random';
 
 interface TestPayload {
   griddata: Array<Array<number | null>>
@@ -8,7 +9,7 @@ interface TestPayload {
 }
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
-  const state = new GameState();
+  const state = new GameState(seeded(1));
   const payload: TestPayload = {
     griddata,
     score,
@@ -20,7 +21,7 @@ const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number 
 
 describe('GameState', () => {
   it('initializes with expected block count', () => {
-    const state = new GameState();
+    const state = new GameState(seeded(1));
     state.reset({ numRows: 6, numColumns: 4, numBlockTypes: 3, clusterStrength: 0 });
     expect(state.getNumBlocksRemaining()).toBe(24);
     expect(state.getScore()).toBe(0);
@@ -86,7 +87,7 @@ describe('GameState', () => {
   });
 
   it('applies pop, updates score, and supports undo', () => {
-    const state = new GameState();
+    const state = new GameState(seeded(1));
     state.deserialize({
       griddata: [
         [1, 2, 3],
@@ -178,7 +179,7 @@ describe('GameState', () => {
   });
 
   it('does not pop when selection is invalid', () => {
-    const state = new GameState();
+    const state = new GameState(seeded(1));
     state.deserialize({
       griddata: [
         [1, 2, 3],
@@ -204,7 +205,7 @@ describe('GameState', () => {
     ], 123);
 
     const payload = state.serialize();
-    const restored = new GameState();
+    const restored = new GameState(seeded(1));
     restored.deserialize(payload);
 
     expect(restored.serialize().griddata).toEqual(payload.griddata);

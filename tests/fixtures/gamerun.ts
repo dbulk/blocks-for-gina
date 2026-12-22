@@ -4,6 +4,7 @@ import { createRunContext } from './runcontext';
 import { createState } from './state';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { RunSetup } from '@/events/events';
+import { seeded } from '@/core/random';
 
 interface GameRunOptions {
   modeId?: string
@@ -75,6 +76,7 @@ const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HT
     audioController: { applySettings: noop, playSoundEffect: noop, pauseMusic: noop },
     highScores: { record: () => ({ rank: null, topEntries: [] }) },
     sandboxBest: { record: () => ({ bestEntry: null, isNewBest: false }) },
+    random: seeded(1),
     savedState: options.savedState,
     ...options.deps
   };

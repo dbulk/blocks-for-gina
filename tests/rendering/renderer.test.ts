@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import GameState from '@/core/gamestate';
 import Renderer from '@/rendering/renderer';
 import { createState } from '../fixtures/state';
+import { seeded } from '@/core/random';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -14,7 +15,7 @@ describe('Renderer tiles', () => {
     const ctx = { createLinearGradient, drawImage, clearRect: () => {}, fillRect: () => {} };
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
     const prefs = { blockStyle: 'Classic', blockColors: ['#111111', '#222222', '#333333'] };
-    const state = new GameState();
+    const state = new GameState(seeded(1));
     state.deserialize(createState([[0, 1], [0, 2]]));
     const renderer = new Renderer(document.createElement('canvas'), prefs as never);
     renderer.setRun(state, { numRows: 2, numColumns: 2, numBlockTypes: 3, clusterStrength: 0 });

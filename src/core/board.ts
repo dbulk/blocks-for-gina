@@ -1,3 +1,4 @@
+import type { Random } from '@/core/random';
 import type { RunSetup } from '@/events/events';
 
 interface Coordinate {
@@ -65,18 +66,18 @@ const findClusters = (grid: GridData): Coordinate[][] => {
 };
 
 /** Higher cluster strength makes a block more likely to copy a neighbor. */
-const randomGrid = ({ numRows, numColumns, numBlockTypes, clusterStrength }: Readonly<RunSetup>): GridData => {
+const randomGrid = ({ numRows, numColumns, numBlockTypes, clusterStrength }: Readonly<RunSetup>, random: Random): GridData => {
   const grid: GridData = [];
   for (let row = 0; row < numRows; row++) {
     grid[row] = [];
     for (let col = 0; col < numColumns; col++) {
-      grid[row][col] = Math.floor(Math.random() * numBlockTypes);
-      if ((row > 0 || col > 0) && Math.random() < clusterStrength) {
+      grid[row][col] = Math.floor(random() * numBlockTypes);
+      if ((row > 0 || col > 0) && random() < clusterStrength) {
         const neighbors: Coordinate[] = [];
         if (row > 0) neighbors.push({ row: row - 1, col });
         if (col > 0) neighbors.push({ row, col: col - 1 });
         if (row > 0 && col > 0) neighbors.push({ row: row - 1, col: col - 1 });
-        const source = neighbors[Math.floor(Math.random() * neighbors.length)];
+        const source = neighbors[Math.floor(random() * neighbors.length)];
         grid[row][col] = grid[source.row][source.col];
       }
     }
@@ -90,6 +91,11 @@ class Board {
   animating: boolean = false;
   private blocks: Block[][] = [];
   private gravityDirection: GravityDirection = 'down';
+  private readonly random: Random;
+
+  constructor (random: Random) {
+    this.random = random;
+  }
 
   private get numRows (): number {
     return this.blocks.length;
@@ -105,9 +111,9 @@ class Board {
 
   /** Fills the board at random, always with at least one move. */
   generate (setup: Readonly<RunSetup>): void {
-    let grid = randomGrid(setup);
+    let grid = randomGrid(setup, this.random);
     for (let attempt = 1; attempt < MAX_GENERATE_ATTEMPTS && findClusters(grid).length === 0; attempt++) {
-      grid = randomGrid(setup);
+      grid = randomGrid(setup, this.random);
     }
     if (findClusters(grid).length === 0 && grid.length > 1) {
       grid[1][0] = grid[0][0];
@@ -174,7 +180,7 @@ class Board {
     this.blocks.forEach((row, rowIndex) => {
       for (const block of row) {
         if (block.id === null) {
-          block.id = Math.floor(Math.random() * numBlockTypes);
+          block.id = Math.floor(this.random() * numBlockTypes);
           block.xoffset = 0;
           block.yoffset = rowIndex + 1;
           addedAny = true;
