@@ -198,7 +198,7 @@ class UINodes {
 
   private buildAppearanceSection (): void {
     this.inputBlockStyle.id = 'block-style';
-    this.inputBlockStyle.className = 'settings-select toolbar-inline-select';
+    this.inputBlockStyle.className = 'toolbar-inline-select';
     this.inputBlockStyle.setAttribute('aria-label', 'Block style');
     for (const style of BLOCK_STYLES) {
       const option = document.createElement('option');
