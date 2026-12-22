@@ -5,7 +5,6 @@ Use this checklist for any architecture or hygiene PR that changes orchestration
 ## Public Behavior Guards
 
 - GameRun public API remains unchanged, or the PR explicitly documents and tests the change.
-- Event ordering remains stable for startup and end-of-run flows.
 - Persistence compatibility remains intact at session and high-score boundaries.
 - Sandbox and competitive result handling remain mode-correct.
 
@@ -19,7 +18,7 @@ Use this checklist for any architecture or hygiene PR that changes orchestration
 ## Refactor Review Prompts
 
 - Which class now owns the behavior that previously lived in a larger coordinator or presenter?
-- Which existing test would fail first if event sequencing or summary payloads changed?
+- Which existing test would fail first if the summary changed?
 - Did any new cross-layer import get introduced?
 - Is compatibility mapping centralized instead of duplicated?
 

@@ -3,11 +3,10 @@
 ## Add a New Gameplay Feature
 
 1. Add state and rules in src/core.
-2. Add or update typed event contract in src/events/events.ts.
-3. Update view behavior in src/presentation if user-facing.
-4. Update renderer only if visuals need to change.
-5. Add persistence updates only if data must survive sessions.
-6. Add tests in tests/ matching affected layer(s).
+2. Update view behavior in src/presentation if user-facing.
+3. Update renderer only if visuals need to change.
+4. Add persistence updates only if data must survive sessions.
+5. Add tests in tests/ matching affected layer(s).
 
 ## Add a New Game Mode
 

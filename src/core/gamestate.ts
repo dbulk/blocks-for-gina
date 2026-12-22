@@ -15,7 +15,7 @@ import Board, { findClusterAt, findClusters, type Coordinate, type GravityDirect
 import type { Random } from '@/core/random';
 import RunClock from '@/core/runclock';
 import UndoHistory from '@/core/undohistory';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
 /** The stored form of a run in progress. Field names are part of the saved session format. */
 interface GameStateSnapshot extends Partial<ModeRuntimeState> {

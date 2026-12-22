@@ -33,7 +33,7 @@ Extend `DefaultBehavior` when a mode does more than pop blocks. A new instance i
 - `finishEnding()`: the player is leaving a run that is over. Complete at once anything `onEnding()` was still playing out, such as a bonus.
 - `isMidTurn()`: return `true` while the last move is still playing out. Undo waits until it is done.
 
-Call `context.reportAutoPop(size)` when the mode pops blocks by itself, and pass `recordUndo: false` so undo reverses the whole turn.
+Call `context.reportAutoPop()` when the mode pops blocks by itself, so the run plays the pop sound, and pass `recordUndo: false` so undo reverses the whole turn.
 Undo never gives back time or Precision strikes, and a finished run cannot be undone.
 State that must survive save and undo belongs in `src/core/gamemoderuntime.ts`, not in the behavior.
 

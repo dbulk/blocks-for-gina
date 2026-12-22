@@ -1,5 +1,5 @@
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 import type UserPreferences from '@/core/userpreferences';
 import type { Coordinate } from '@/core/board';
 import type GameState from '@/core/gamestate';

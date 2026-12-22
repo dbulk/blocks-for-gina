@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
 const scores = { start: vi.fn(), top: vi.fn(), submit: vi.fn() };
 

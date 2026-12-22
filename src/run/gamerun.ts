@@ -5,8 +5,7 @@ import { getMode } from '@/core/modes';
 import type { GameMode, ModeBehavior } from '@/core/modes/mode';
 import type { Random } from '@/core/random';
 import type UserPreferences from '@/core/userpreferences';
-import GameEventBus from '@/events/eventbus';
-import type { RunContext } from '@/events/events';
+import type { RunContext } from '@/core/runcontext';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
 import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
@@ -34,7 +33,6 @@ interface GameRunDependencies {
   savedState?: GameStateSnapshot
   /** Public scores, if the page around the game keeps them */
   scores?: Scores
-  eventBus?: GameEventBus
   gameLoopManager?: GameLoopManager
   sessionStorage?: SessionStorage
   highScores?: LocalHighScores
@@ -49,7 +47,6 @@ class GameRun {
   private readonly prefs: UserPreferences;
   private readonly page: HTMLInterface;
   private readonly audioController: AudioController;
-  private readonly eventBus: GameEventBus;
   private readonly gameLoopManager: GameLoopManager;
   private readonly sessionStorage: SessionStorage;
   private readonly endOfRunFinalizer: EndOfRunFinalizer;
@@ -77,25 +74,22 @@ class GameRun {
     this.prefs = prefs;
     this.page = page;
     this.audioController = dependencies.audioController;
-    this.eventBus = dependencies.eventBus ?? new GameEventBus();
     this.gameLoopManager = dependencies.gameLoopManager ?? new GameLoopManager();
     this.scoreBoard = new ScoreBoard(gameState, page.scoreDisplay);
     this.mode = getMode(runContext.modeId);
     this.behavior = this.mode.createBehavior({
       gameState,
       setup: runContext.setup,
-      reportAutoPop: (clusterSize) => { this.emitBlocksPopped(clusterSize); }
+      reportAutoPop: () => { this.audioController.playSoundEffect(); }
     });
     this.sessionStorage = sessionStorage;
     this.endOfRunFinalizer = new EndOfRunFinalizer({
-      eventBus: this.eventBus,
       highScores: dependencies.highScores ?? new LocalHighScores(),
       sandboxBest: dependencies.sandboxBest ?? new LocalSandboxBest(),
       sessionStorage,
       page,
       scores: dependencies.scores
     });
-    this.eventBus.on('blocksPopped', () => { this.audioController.playSoundEffect(); });
 
     this.start(dependencies.savedState);
     if (this.mode.competitive) {
@@ -158,7 +152,6 @@ class GameRun {
     this.prefs.ensureBlockColorCapacity(setup.numBlockTypes);
     page.ui.setColorInputCount(setup.numBlockTypes);
     page.ui.setInputColors(this.prefs.blockColors);
-    this.eventBus.emit('modeSelected', { type: 'modeSelected', modeId });
 
     page.setSessionUIState('inGame');
     this.renderer.setRun(gameState, setup);
@@ -176,16 +169,6 @@ class GameRun {
     this.scoreBoard.update(modeId);
     this.renderer.adjustCanvasSize(page.getCanvasSizeConstraints());
     page.resize();
-
-    this.eventBus.emit('gameStarted', {
-      type: 'gameStarted',
-      rows: setup.numRows,
-      columns: setup.numColumns,
-      blockTypes: setup.numBlockTypes,
-      modeId,
-      runContext
-    });
-    this.eventBus.emit('modeRulesApplied', { type: 'modeRulesApplied', modeId, runContext });
   }
 
   private isOver (): boolean {
@@ -214,19 +197,9 @@ class GameRun {
     if (this.phase !== 'playing' || this.gameState.isPopPending()) {
       return;
     }
-    const popped = this.behavior.onPop();
-    if (popped > 0) {
-      this.emitBlocksPopped(popped);
+    if (this.behavior.onPop() > 0) {
+      this.audioController.playSoundEffect();
     }
-  }
-
-  private emitBlocksPopped (clusterSize: number): void {
-    this.eventBus.emit('blocksPopped', {
-      type: 'blocksPopped',
-      clusterSize,
-      totalScore: this.gameState.getScore(),
-      remainingBlocks: this.gameState.getNumBlocksRemaining()
-    });
   }
 
   private tick (): void {

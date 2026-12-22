@@ -1,148 +1,44 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import GameEventBus from '@/events/eventbus';
 import { LocalSandboxBest } from '@/persistence/highscores';
-import type { GameEvent, GameEventType } from '@/events/events';
-import { createRunContext } from '../fixtures/runcontext';
-import { createGameRun, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
+import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
 
-const ALL_EVENT_TYPES: GameEventType[] = [
-  'modeSelected',
-  'gameStarted',
-  'modeRulesApplied',
-  'blocksPopped',
-  'gameEnded'
-];
-
-const captureEvents = (bus: GameEventBus): { sequence: GameEventType[], events: GameEvent[] } => {
-  const sequence: GameEventType[] = [];
-  const events: GameEvent[] = [];
-
-  for (const type of ALL_EVENT_TYPES) {
-    bus.on(type, (event) => {
-      sequence.push(type);
-      events.push(event);
-    });
-  }
-
-  return { sequence, events };
-};
-
-describe('GameRun event sequencing', () => {
-  it('captures event emissions in insertion order', () => {
-    const bus = new GameEventBus();
-    const capture = captureEvents(bus);
-
-    bus.emit('modeSelected', { type: 'modeSelected', modeId: 'classic' });
-    bus.emit('gameStarted', {
-      type: 'gameStarted',
-      rows: 10,
-      columns: 20,
-      blockTypes: 5,
-      modeId: 'classic',
-      runContext: createRunContext('classic')
-    });
-
-    expect(capture.sequence).toEqual(['modeSelected', 'gameStarted']);
-    expect(capture.events).toHaveLength(2);
-  });
-
-  it('emits canonical select->start->rules->score->end ordering', () => {
-    const bus = new GameEventBus();
-    const capture = captureEvents(bus);
-
-    const { run, canvas } = createGameRun({ modeId: 'timed', bus: bus });
-
-    run.gameState.deserialize({
-      griddata: [
-        [1, 1],
-        [2, 3]
-      ],
-      score: 0,
-      serializedGameDuration: 60000,
-      totalMoves: 0,
-      largestCluster: 0,
-      blocksPopped: 0
+describe('GameRun', () => {
+  it('plays the pop sound for a click that pops and for a cascade follow-up', () => {
+    const playSoundEffect = vi.fn();
+    const { run, canvas } = createGameRun({
+      modeId: 'cascade',
+      setup: { numRows: 2, numColumns: 3 },
+      savedState: createState([[1, 2, 3], [1, 3, 3]]),
+      deps: { audioController: { applySettings: () => {}, playSoundEffect, pauseMusic: () => {} } }
     });
 
     dispatchPointerUp(canvas);
+    expect(playSoundEffect).toHaveBeenCalledTimes(1);
+
     runFrame(run);
-
-    expect(capture.sequence).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied', 'blocksPopped', 'gameEnded']);
+    run.gameState.animating = false;
+    runFrame(run);
+    expect(playSoundEffect).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps startup event ordering stable across classic and sandbox branches', () => {
-    const classicBus = new GameEventBus();
-    const classicCapture = captureEvents(classicBus);
-    createGameRun({ modeId: 'classic', bus: classicBus });
-
-    const sandboxBus = new GameEventBus();
-    const sandboxCapture = captureEvents(sandboxBus);
-    createGameRun({ modeId: 'sandbox', bus: sandboxBus });
-
-    expect(classicCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
-    expect(sandboxCapture.sequence.slice(0, 3)).toEqual(['modeSelected', 'gameStarted', 'modeRulesApplied']);
-  });
-
-  it('emits payloads with expected contract fields', () => {
-    const bus = new GameEventBus();
-    const capture = captureEvents(bus);
-
-    const { run, canvas } = createGameRun({ modeId: 'timed', bus: bus });
-
-    run.gameState.deserialize({
-      griddata: [
-        [1, 1],
-        [2, 3]
-      ],
-      score: 0,
-      serializedGameDuration: 60000,
-      totalMoves: 0,
-      largestCluster: 0,
-      blocksPopped: 0
+  it('plays no pop sound for a precision miss', () => {
+    const playSoundEffect = vi.fn();
+    const { canvas } = createGameRun({
+      modeId: 'precision',
+      setup: { numRows: 2, numColumns: 3 },
+      savedState: createState([[1, 1, 2], [3, 3, 3]], { precisionTargetSize: 3 }),
+      deps: { audioController: { applySettings: () => {}, playSoundEffect, pauseMusic: () => {} } }
     });
 
     dispatchPointerUp(canvas);
-    runFrame(run);
-
-    const modeSelected = capture.events.find((event) => event.type === 'modeSelected');
-    const gameStarted = capture.events.find((event) => event.type === 'gameStarted');
-    const modeRulesApplied = capture.events.find((event) => event.type === 'modeRulesApplied');
-    const blocksPopped = capture.events.find((event) => event.type === 'blocksPopped');
-    const gameEnded = capture.events.find((event) => event.type === 'gameEnded');
-
-    expect(modeSelected).toMatchObject({ type: 'modeSelected', modeId: 'timed' });
-    expect(gameStarted).toMatchObject({
-      type: 'gameStarted',
-      modeId: 'timed',
-      rows: 10,
-      columns: 20,
-      blockTypes: 5,
-      runContext: createRunContext('timed')
-    });
-    expect(modeRulesApplied).toMatchObject({
-      type: 'modeRulesApplied',
-      modeId: 'timed',
-      runContext: createRunContext('timed')
-    });
-    expect(blocksPopped).toMatchObject({ type: 'blocksPopped', clusterSize: 2 });
-    expect(gameEnded).toMatchObject({
-      type: 'gameEnded',
-      modeId: 'timed',
-      runContext: createRunContext('timed')
-    });
-
-    expect((blocksPopped as { totalScore: number }).totalScore).toBeGreaterThan(0);
-    expect((blocksPopped as { remainingBlocks: number }).remainingBlocks).toBeGreaterThanOrEqual(0);
-    expect((gameEnded as { score: number }).score).toBeGreaterThanOrEqual(0);
-    expect((gameEnded as { playedSeconds: number }).playedSeconds).toBeGreaterThanOrEqual(60);
+    expect(playSoundEffect).not.toHaveBeenCalled();
   });
 
   it('ends sprint mode when move budget reaches 10 moves', () => {
-    const bus = new GameEventBus();
-    const capture = captureEvents(bus);
-    const { run } = createGameRun({ modeId: 'sprint', bus: bus });
+    const setSessionUIState = vi.fn();
+    const { run } = createGameRun({ modeId: 'sprint', page: { setSessionUIState } });
 
     run.gameState.deserialize({
       griddata: [
@@ -158,8 +54,7 @@ describe('GameRun event sequencing', () => {
 
     runFrame(run);
 
-    const gameEnded = capture.events.find((event) => event.type === 'gameEnded');
-    expect(gameEnded).toMatchObject({ type: 'gameEnded', modeId: 'sprint' });
+    expect(setSessionUIState).toHaveBeenLastCalledWith('gameOverSummary');
   });
 
   it('does not record ranked highscores for sandbox runs', () => {
@@ -277,8 +172,7 @@ describe('GameRun event sequencing', () => {
   });
 
   it('auto-triggers cascade follow-up waves with combo bonus', () => {
-    const bus = new GameEventBus();
-    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade' });
 
     run.gameState.deserialize({
       griddata: [
@@ -304,8 +198,7 @@ describe('GameRun event sequencing', () => {
   });
 
   it('does not auto-pop size-2 follow-up clusters in cascade mode', () => {
-    const bus = new GameEventBus();
-    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade' });
 
     run.gameState.deserialize({
       griddata: [
@@ -328,8 +221,7 @@ describe('GameRun event sequencing', () => {
   });
 
   it('requires follow-up wave to meet opening pop size threshold in cascade mode', () => {
-    const bus = new GameEventBus();
-    const { run, canvas } = createGameRun({ modeId: 'cascade', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'cascade' });
 
     run.gameState.deserialize({
       griddata: [
@@ -354,8 +246,7 @@ describe('GameRun event sequencing', () => {
   });
 
   it('records a precision strike on non-target pops', () => {
-    const bus = new GameEventBus();
-    const { run, canvas } = createGameRun({ modeId: 'precision', bus: bus });
+    const { run, canvas } = createGameRun({ modeId: 'precision' });
 
     run.gameState.deserialize({
       griddata: [
@@ -379,8 +270,7 @@ describe('GameRun event sequencing', () => {
   });
 
   it('reselects precision target when current target is not available', () => {
-    const bus = new GameEventBus();
-    const { run } = createGameRun({ modeId: 'precision', bus: bus });
+    const { run } = createGameRun({ modeId: 'precision' });
 
     run.gameState.deserialize({
       griddata: [

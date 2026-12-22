@@ -11,7 +11,7 @@ import LocalHighScores from '@/persistence/highscores';
 import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
 import type { GameStateSnapshot } from '@/core/gamestate';
-import type { RunContext } from '@/events/events';
+import type { RunContext } from '@/core/runcontext';
 
 const SOUND_EFFECT_SRC = new URL('../assets/audio/pop.wav', import.meta.url).href;
 const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
@@ -120,7 +120,6 @@ class Blocks4Gina extends HTMLElement {
       const { state, settings } = snapshot;
       startRun({
         modeId: settings.modeId ?? 'classic',
-        source: 'resume',
         setup: {
           numRows: state.griddata.length,
           numColumns: state.griddata[0].length,
@@ -141,7 +140,7 @@ class Blocks4Gina extends HTMLElement {
         customModeId = modeId;
         page.setSessionUIState('sandboxSetup');
       } else {
-        startRun({ modeId, source: 'modeSelect', setup: STANDARD_RUN_SETUP });
+        startRun({ modeId, setup: STANDARD_RUN_SETUP });
       }
     });
 
@@ -150,7 +149,7 @@ class Blocks4Gina extends HTMLElement {
     });
 
     page.addSandboxStartListener((config) => {
-      startRun({ modeId: customModeId, source: 'sandboxSetup', setup: { ...config } });
+      startRun({ modeId: customModeId, setup: { ...config } });
     });
 
     page.addSandboxBackListener(() => {

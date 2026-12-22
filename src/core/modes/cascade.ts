@@ -33,7 +33,7 @@ class CascadeBehavior extends DefaultBehavior {
     this.gameState.setCascadeFollowUp(null);
     if (popped > 0) {
       this.gameState.recordCascadeWave(popped, scoreMultiplier);
-      this.context.reportAutoPop(popped);
+      this.context.reportAutoPop();
     }
   }
 
