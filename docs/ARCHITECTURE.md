@@ -28,7 +28,7 @@ This project is organized around clear module boundaries so gameplay changes do 
 2. bootstrap builds an immutable `RunContext` for each new, sandbox, or resumed run, and disposes the previous run first. Only Sandbox uses a custom board; other modes use `STANDARD_RUN_SETUP`.
 3. `GameRun` starts on construction and gets frame timing from `GameLoopManager`. Its `dispose()` detaches everything it attached.
 4. `GameRun` owns the lifecycle, asks the run's mode definition (`src/core/modes/`) for everything mode-specific, and hands game-over summary and persistence to `EndOfRunFinalizer`.
-5. `GameState` holds score and stats, and delegates to `Board` (grid, clusters, settling), `RunClock`, `UndoHistory`, and the mode-runtime helper.
+5. `GameState` holds score and stats, and delegates to `Board` (grid, clusters, settling), `RunClock` and `UndoHistory`. It saves and undoes the fields a mode keeps in `modeState` without knowing what they are.
 6. persistence translates saved snapshots through an explicit versioned session boundary before resume eligibility is evaluated.
 
 For files, common pitfalls and test fixtures, see `docs/CODE_MAP.md`.

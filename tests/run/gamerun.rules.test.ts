@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGameRun, runFrame } from '../fixtures/gamerun';
 import { createState } from '../fixtures/state';
 import type { GameStateSnapshot } from '@/core/gamestate';
+import { cascadeState } from '@/core/modes/cascade';
+import { precisionState } from '@/core/modes/precision';
 
 type Grid = Array<Array<number | null>>;
 
@@ -137,12 +139,12 @@ describe('run rules', () => {
       const game = play('precision', [[1, 2, 3], [1, 2, 3]], { precisionTargetSize: 2 });
       game.click(0, 0);
       game.settle();
-      game.state.setPrecisionTargetSize(5);
+      precisionState.update(game.state, { precisionTargetSize: 5 });
       game.click(0, 0);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
       game.undo();
       expect(game.state.getNumBlocksRemaining()).toBe(6);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
     });
   });
 
@@ -172,7 +174,7 @@ describe('run rules', () => {
       game.click(-1, -1);
       game.settle();
       expect(game.state.getBlocksPopped()).toBe(5);
-      expect(game.state.getCascadeBestChainDepth()).toBe(2);
+      expect(cascadeState.read(game.state).cascadeBestChainDepth).toBe(2);
     });
 
     it('applies the pop before redo state or a save is captured', () => {
@@ -222,7 +224,7 @@ describe('run rules', () => {
       resumed.settle();
       resumed.frame();
       expect(resumed.state.serialize()).toEqual(game.state.serialize());
-      expect(resumed.state.getCascadeFollowUpMinSize()).toBeNull();
+      expect(cascadeState.read(resumed.state).cascadeFollowUpMinSize).toBeNull();
     });
   });
 
@@ -294,9 +296,9 @@ describe('run rules', () => {
       const game = play('precision', [[null, 2, 4], [1, 3, 4], [5, 3, 4]], { precisionTargetSize: 3 });
       game.click(0, 0);
       game.click(1, 0);
-      expect(game.state.getPrecisionStrikes()).toBe(0);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(0);
       game.click(1, 1);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
     });
   });
 

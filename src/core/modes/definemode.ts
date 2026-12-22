@@ -55,6 +55,7 @@ const defineMode = ({ summary, ...definition }: ModeDefinition): GameMode => ({
   gravity: 'down',
   setup: 'standard',
   isOver: (_gameState, hasMoreMoves) => !hasMoreMoves,
+  keptOnUndo: [],
   isResumable: () => true,
   hudMetrics: (gameState) => [elapsedTimeMetric(gameState)],
   createBehavior: (context) => new DefaultBehavior(context),

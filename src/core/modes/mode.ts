@@ -47,6 +47,8 @@ interface GameMode extends ModeInfo {
   /** Custom modes ask the player for a board before starting. */
   setup: 'standard' | 'custom'
   isOver: (gameState: GameState, hasMoreMoves: boolean) => boolean
+  /** Fields of the mode's state that undo and redo leave as they are. */
+  keptOnUndo: readonly string[]
   isResumable: (saved: GameStateSnapshot) => boolean
   /** Metrics shown in addition to mode, blocks and score. */
   hudMetrics: (gameState: GameState) => HudMetric[]

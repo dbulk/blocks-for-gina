@@ -6,7 +6,7 @@ import { createState } from '../../fixtures/state';
 const makeState = (seconds: number, moves: number, strikes: number = 0): never => ({
   getPlayedDurationSeconds: () => seconds,
   getTotalMoves: () => moves,
-  getPrecisionStrikes: () => strikes
+  modeState: { precisionStrikes: strikes }
 }) as never;
 
 describe('mode definitions', () => {
