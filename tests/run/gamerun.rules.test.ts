@@ -198,6 +198,22 @@ describe('run rules', () => {
       window.dispatchEvent(new Event('pagehide'));
       expect(game.save).toHaveBeenCalledTimes(2);
     });
+
+    it('keeps a cascade follow-up still to come', () => {
+      const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+      game.click(0, 0);
+      game.run.save();
+      const saved: GameStateSnapshot = JSON.parse(JSON.stringify(game.save.mock.calls[0][0]));
+      game.settle();
+      game.frame();
+      expect(game.state.getBlocksPopped()).toBe(5);
+
+      const resumed = play('cascade', saved.griddata, saved);
+      resumed.settle();
+      resumed.frame();
+      expect(resumed.state.serialize()).toEqual(game.state.serialize());
+      expect(resumed.state.getCascadeFollowUpMinSize()).toBeNull();
+    });
   });
 
   describe('leaving a run', () => {

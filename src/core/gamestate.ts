@@ -5,6 +5,7 @@ import {
   recordCascadeWave,
   recordPrecisionExactHit,
   recordPrecisionMiss,
+  setCascadeFollowUp,
   setPrecisionTargetSize,
   startCascadeTurn,
   type ModeRuntimeState
@@ -143,6 +144,10 @@ class GameState {
     return this.modeRuntime.cascadeComboBonus;
   }
 
+  getCascadeFollowUpMinSize (): number | null {
+    return this.modeRuntime.cascadeFollowUpMinSize;
+  }
+
   getPrecisionTargetSize (): number {
     return this.modeRuntime.precisionTargetSize;
   }
@@ -161,6 +166,10 @@ class GameState {
 
   recordCascadeWave (clusterSize: number, scoreMultiplier: number): void {
     this.modeRuntime = recordCascadeWave(this.modeRuntime, clusterSize, scoreMultiplier, this.computeScore.bind(this));
+  }
+
+  setCascadeFollowUp (minClusterSize: number | null): void {
+    this.modeRuntime = setCascadeFollowUp(this.modeRuntime, minClusterSize);
   }
 
   setPrecisionTargetSize (size: number): void {
