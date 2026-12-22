@@ -72,7 +72,7 @@ describe('GameOverOverlayView', () => {
 
     view.setSummary('timed', 500, '01:00', 40, 10, 8, 20, [], null, null, false);
 
-    expect(view.container.textContent).toContain("Time's Up!");
+    expect(view.container.textContent).toContain('Time\'s Up!');
     expect(view.container.textContent).not.toContain('Game Over');
 
     document.body.removeChild(view.container);
@@ -85,7 +85,7 @@ describe('GameOverOverlayView', () => {
     view.setSummary('classic', 200, '00:45', 20, 0, 5, 10, [], null, null, false);
 
     expect(view.container.textContent).toContain('Game Over');
-    expect(view.container.textContent).not.toContain("Time's Up!");
+    expect(view.container.textContent).not.toContain('Time\'s Up!');
 
     document.body.removeChild(view.container);
   });
