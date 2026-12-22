@@ -165,6 +165,16 @@ describe('run rules', () => {
       expect(game.state.getBlocksPopped()).toBe(5);
     });
 
+    it('keeps a cascade follow-up when a click that pops nothing lands during the fall', () => {
+      const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+      game.click(0, 0);
+      game.frame();
+      game.click(-1, -1);
+      game.settle();
+      expect(game.state.getBlocksPopped()).toBe(5);
+      expect(game.state.getCascadeBestChainDepth()).toBe(2);
+    });
+
     it('applies the pop before redo state or a save is captured', () => {
       const game = play('classic', TWO_PAIRS);
       game.click(0, 0);

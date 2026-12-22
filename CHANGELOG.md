@@ -6,6 +6,7 @@
 - For sites: removing the game from the page saves the run and stops it, and the game can be put back, where it offers to resume
 - For sites: two of the game on one page both keep their styles
 - Cascade: closing the page before a follow-up pops no longer loses it. It pops when you resume
+- Cascade: clicking something that can't pop while blocks are falling no longer cancels the follow-up
 
 ## v0.2.1 - 2026-12-21
 
