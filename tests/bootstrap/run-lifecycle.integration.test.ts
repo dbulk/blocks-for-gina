@@ -15,6 +15,7 @@ vi.mock('@/audio/audiocontroller', () => ({
     hasHostVolume (): boolean { return false; }
     playSoundEffect (): void { spies.sound(); }
     pauseMusic (): void { spies.pauseMusic(); }
+    close (): void {}
   }
 }));
 

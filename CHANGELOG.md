@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- For sites: removing the game from the page also stops its music and other audio
+
 ## v0.2.1 - 2026-12-21
 
 - The game has its own icon for browser tabs and home screens
