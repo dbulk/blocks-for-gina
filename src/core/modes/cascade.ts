@@ -4,22 +4,19 @@ const MIN_FOLLOW_UP_CLUSTER_SIZE = 3;
 
 /** Each player pop earns one automatic follow-up, if a cluster at least as large as the opening remains. */
 class CascadeBehavior extends DefaultBehavior {
-  private pendingMinClusterSize: number | null = null;
-
   onPop (): number {
     this.gameState.startCascadeTurn();
     const popped = this.gameState.doPop();
     if (popped > 0) {
       this.gameState.recordCascadeWave(popped, 1);
-      this.pendingMinClusterSize = Math.max(MIN_FOLLOW_UP_CLUSTER_SIZE, popped);
-    } else {
-      this.pendingMinClusterSize = null;
+      this.gameState.setCascadeFollowUp(Math.max(MIN_FOLLOW_UP_CLUSTER_SIZE, popped));
     }
     return popped;
   }
 
   onTick (): void {
-    if (this.pendingMinClusterSize === null || this.gameState.animating) {
+    const minClusterSize = this.gameState.getCascadeFollowUpMinSize();
+    if (minClusterSize === null || this.gameState.animating) {
       return;
     }
 
@@ -28,9 +25,9 @@ class CascadeBehavior extends DefaultBehavior {
       countMove: false,
       scoreMultiplier,
       recordUndo: false,
-      minClusterSize: this.pendingMinClusterSize
+      minClusterSize
     });
-    this.pendingMinClusterSize = null;
+    this.gameState.setCascadeFollowUp(null);
     if (popped > 0) {
       this.gameState.recordCascadeWave(popped, scoreMultiplier);
       this.context.reportAutoPop(popped);
@@ -38,7 +35,7 @@ class CascadeBehavior extends DefaultBehavior {
   }
 
   isMidTurn (): boolean {
-    return this.pendingMinClusterSize !== null;
+    return this.gameState.getCascadeFollowUpMinSize() !== null;
   }
 }
 
