@@ -83,20 +83,20 @@ describe('GameRun', () => {
     runFrame(run);
 
     expect(record).not.toHaveBeenCalled();
-    expect(setGameOverSummary).toHaveBeenCalledWith(
-      'sandbox',
-      expect.any(Number),
-      expect.any(String),
-      expect.any(Number),
-      expect.any(Number),
-      expect.any(Number),
-      expect.any(Number),
-      [],
-      null,
-      expect.objectContaining({ score: expect.any(Number), rows: expect.any(Number), columns: expect.any(Number) }),
-      true,
-      undefined
-    );
+    expect(setGameOverSummary).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      modeId: 'sandbox',
+      score: 20,
+      time: '03:00',
+      blocksPopped: 2,
+      blocksRemaining: 2,
+      largestCluster: 2,
+      totalMoves: 1,
+      highScores: [],
+      rank: null,
+      sandboxBest: expect.objectContaining({ score: 20, rows: 10, columns: 20 }),
+      isNewSandboxBest: true,
+      publicBoard: undefined
+    }));
   });
 
   it('routes the toolbar Home button back to mode select', () => {

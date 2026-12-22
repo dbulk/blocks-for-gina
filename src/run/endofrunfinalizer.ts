@@ -1,27 +1,16 @@
+import formatDuration from '@/core/formatduration';
 import { getMode } from '@/core/modes';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest, type HighScoreEntry } from '@/persistence/highscores';
-import type { PublicBoard, Scores } from '@/persistence/publicscores';
+import type { Scores } from '@/persistence/publicscores';
 import type GameState from '@/core/gamestate';
 import type { RunContext } from '@/core/runcontext';
+import type { RunSummary } from '@/presentation/gameoveroverlayview';
 
 interface EndOfRunView {
   setSessionUIState: (state: 'gameOverSummary') => void
-  setGameOverSummary: (
-    modeId: string,
-    score: number,
-    time: string,
-    blocksPopped: number,
-    blocksRemaining: number,
-    largestCluster: number,
-    totalMoves: number,
-    highScores: HighScoreEntry[],
-    rank: number | null,
-    sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean,
-    publicBoard?: PublicBoard
-  ) => void
+  setGameOverSummary: (summary: RunSummary) => void
 }
 
 interface EndOfRunFinalizerDependencies {
@@ -31,13 +20,6 @@ interface EndOfRunFinalizerDependencies {
   page: EndOfRunView
   scores?: Scores
   now?: () => number
-}
-
-interface FinalizeRunInput {
-  modeId: string
-  runContext: RunContext
-  gameState: GameState
-  clockText: string
 }
 
 // Saves from early versions can be on other boards, whose scores don't compare
@@ -63,42 +45,39 @@ class EndOfRunFinalizer {
     this.now = dependencies.now ?? Date.now;
   }
 
-  finalize (input: FinalizeRunInput): void {
-    const { modeId, runContext, gameState, clockText } = input;
+  finalize (runContext: RunContext, gameState: GameState): void {
+    const { modeId, setup } = runContext;
     const entry: HighScoreEntry = {
       score: gameState.getScore(),
       elapsedSeconds: gameState.getPlayedDurationSeconds(),
-      rows: runContext.setup.numRows,
-      columns: runContext.setup.numColumns,
+      rows: setup.numRows,
+      columns: setup.numColumns,
       playedAt: this.now()
     };
     const { id, competitive } = getMode(modeId);
-    const publicBoard = competitive && this.scores !== undefined && isStandardBoard(runContext.setup)
-      ? { scores: this.scores, board: id }
-      : undefined;
-    const recordResult = competitive
+    const { rank, topEntries } = competitive
       ? this.highScores.record(entry, modeId)
       : { rank: null, topEntries: [] };
-    const sandboxBestResult = competitive
-      ? null
-      : this.sandboxBest.record(entry);
+    const sandboxBest = competitive ? null : this.sandboxBest.record(entry);
 
     this.sessionStorage.clear();
     this.page.setSessionUIState('gameOverSummary');
-    this.page.setGameOverSummary(
+    this.page.setGameOverSummary({
       modeId,
-      gameState.getScore(),
-      clockText,
-      gameState.getBlocksPopped(),
-      gameState.getNumBlocksRemaining(),
-      gameState.getLargestCluster(),
-      gameState.getTotalMoves(),
-      recordResult.topEntries,
-      recordResult.rank,
-      sandboxBestResult?.bestEntry ?? null,
-      sandboxBestResult?.isNewBest ?? false,
-      publicBoard
-    );
+      score: entry.score,
+      time: formatDuration(entry.elapsedSeconds),
+      blocksPopped: gameState.getBlocksPopped(),
+      blocksRemaining: gameState.getNumBlocksRemaining(),
+      largestCluster: gameState.getLargestCluster(),
+      totalMoves: gameState.getTotalMoves(),
+      highScores: topEntries,
+      rank,
+      sandboxBest: sandboxBest?.bestEntry ?? null,
+      isNewSandboxBest: sandboxBest?.isNewBest ?? false,
+      publicBoard: competitive && this.scores !== undefined && isStandardBoard(setup)
+        ? { scores: this.scores, board: id }
+        : undefined
+    });
   }
 }
 

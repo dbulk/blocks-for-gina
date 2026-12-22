@@ -1,5 +1,4 @@
 import type AudioController from '@/audio/audiocontroller';
-import formatDuration from '@/core/formatduration';
 import GameState, { type GameStateSnapshot } from '@/core/gamestate';
 import { getMode } from '@/core/modes';
 import type { GameMode, ModeBehavior } from '@/core/modes/mode';
@@ -260,14 +259,8 @@ class GameRun {
   }
 
   private finalize (): void {
-    const { gameState, runContext } = this;
     this.phase = 'ended';
-    this.endOfRunFinalizer.finalize({
-      modeId: runContext.modeId,
-      runContext,
-      gameState,
-      clockText: formatDuration(gameState.getPlayedDurationSeconds())
-    });
+    this.endOfRunFinalizer.finalize(this.runContext, this.gameState);
   }
 
   private animate (startTime: number): void {
