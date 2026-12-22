@@ -42,6 +42,10 @@ class Blocks4Gina extends HTMLElement {
     this.ui?.setAudioTogglesHidden(this.audioController.hasHostVolume('music'), this.audioController.hasHostVolume('effects'));
   }
 
+  disconnectedCallback (): void {
+    this.audioController.close();
+  }
+
   connectedCallback (): void {
     const shadow = this.attachShadow({ mode: 'open' });
     const page = new HTMLInterface(shadow);

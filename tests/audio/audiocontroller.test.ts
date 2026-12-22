@@ -39,6 +39,7 @@ class FakeContext {
   decodeAudioData = async (): Promise<object> => ({});
   constructor () { contexts.push(this); }
   async resume (): Promise<void> { this.state = 'running'; }
+  async close (): Promise<void> { this.state = 'closed'; }
 }
 
 class FakeAudio {
@@ -131,6 +132,24 @@ describe('AudioController', () => {
     audio.pauseMusic();
     audio.applySettings(true, true);
     expect(contexts).toHaveLength(1);
+  });
+
+  it('closes when the game leaves the page, and stays closed until another run', async () => {
+    const audio = new AudioController('pop', 'music');
+    audio.applySettings(true, true);
+    await loaded();
+    audio.close();
+    expect(contexts[0].state).toBe('closed');
+    expect(players[0].playing).toBe(false);
+
+    audio.playSoundEffect();
+    audio.setHostVolume('music', 1);
+    expect(contexts).toHaveLength(1);
+    expect(pops).toHaveLength(0);
+
+    audio.applySettings(true, true);
+    expect(contexts[1].state).toBe('running');
+    expect(players.map(({ playing }) => playing)).toEqual([false, true]);
   });
 
   it('starts again on a pop after the browser stops the sound', async () => {
