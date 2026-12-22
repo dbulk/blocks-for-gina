@@ -4,6 +4,7 @@
 
 - For sites: removing the game from the page also stops its music and other audio
 - For sites: removing the game from the page saves the run and stops it, and the game can be put back, where it offers to resume
+- For sites: two of the game on one page both keep their styles
 
 ## v0.2.1 - 2026-12-21
 

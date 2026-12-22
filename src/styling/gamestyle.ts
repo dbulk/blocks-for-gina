@@ -1,5 +1,4 @@
-const styleElement = document.createElement('style');
-styleElement.textContent = `
+const css = `
 /* Fills the box it's given, and measures itself by it */
 :host {
   display: block;
@@ -903,4 +902,11 @@ styleElement.textContent = `
 }
 `;
 
-export default styleElement;
+/** Each game on the page needs an element of its own, as one can only be in one place */
+const createStyleElement = (): HTMLStyleElement => {
+  const element = document.createElement('style');
+  element.textContent = css;
+  return element;
+};
+
+export default createStyleElement;

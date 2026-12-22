@@ -190,6 +190,14 @@ describe('run lifecycle', () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
+  it('keeps its styles when another game is added to the page', () => {
+    const other = document.createElement('blocks-4-gina');
+    document.body.appendChild(other);
+
+    expect(root.querySelectorAll('style')).toHaveLength(1);
+    expect(other.shadowRoot?.querySelectorAll('style')).toHaveLength(1);
+  });
+
   it('keeps hidden palette colours when a visible one changes', () => {
     start('Classic');
     const input = root.querySelector('input[type=color]') as HTMLInputElement;
