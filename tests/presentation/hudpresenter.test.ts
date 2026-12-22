@@ -146,7 +146,7 @@ describe('HudPresenter', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
     // simulate 6 moves used (4 remaining out of 10 — <= 5 threshold)
     for (let i = 0; i < 6; i++) {
-      (state as any).totalMoves++;
+      (state as unknown as { totalMoves: number }).totalMoves++;
     }
     const presenter = new HudPresenter();
 
