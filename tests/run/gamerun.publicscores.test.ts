@@ -25,7 +25,7 @@ const finish = (modeId: string, setup?: Partial<RunSetup>): unknown => {
   runFrame(run);
   run.dispose();
   expect(setGameOverSummary).toHaveBeenCalledOnce();
-  return setGameOverSummary.mock.calls[0][11];
+  return setGameOverSummary.mock.calls[0][0].publicBoard;
 };
 
 describe('public scores in a run', () => {

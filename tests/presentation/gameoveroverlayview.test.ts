@@ -1,7 +1,22 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import GameOverOverlayView from '@/presentation/gameoveroverlayview';
+import GameOverOverlayView, { type RunSummary } from '@/presentation/gameoveroverlayview';
+
+const summary = (overrides: Partial<RunSummary>): RunSummary => ({
+  modeId: 'classic',
+  score: 200,
+  time: '00:45',
+  blocksPopped: 20,
+  blocksRemaining: 5,
+  largestCluster: 4,
+  totalMoves: 9,
+  highScores: [],
+  rank: null,
+  sandboxBest: null,
+  isNewSandboxBest: false,
+  ...overrides
+});
 
 describe('GameOverOverlayView', () => {
   it('renders Play Again button', () => {
@@ -50,13 +65,11 @@ describe('GameOverOverlayView', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
 
-    view.setSummary('sandbox', 120, '01:15', 10, 5, 4, 6, [], null, {
-      score: 140,
-      elapsedSeconds: 70,
-      rows: 8,
-      columns: 12,
-      playedAt: 1
-    }, true);
+    view.setSummary(summary({
+      modeId: 'sandbox',
+      sandboxBest: { score: 140, elapsedSeconds: 70, rows: 8, columns: 12, playedAt: 1 },
+      isNewSandboxBest: true
+    }));
 
     expect(view.container.textContent).toContain('Sandbox Personal Best');
     expect(view.container.textContent).toContain('New personal best');
@@ -70,7 +83,7 @@ describe('GameOverOverlayView', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
 
-    view.setSummary('timed', 500, '01:00', 40, 10, 8, 20, [], null, null, false);
+    view.setSummary(summary({ modeId: 'timed' }));
 
     expect(view.container.textContent).toContain('Time\'s Up!');
     expect(view.container.textContent).not.toContain('Game Over');
@@ -82,7 +95,7 @@ describe('GameOverOverlayView', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
 
-    view.setSummary('classic', 200, '00:45', 20, 0, 5, 10, [], null, null, false);
+    view.setSummary(summary({ modeId: 'classic' }));
 
     expect(view.container.textContent).toContain('Game Over');
     expect(view.container.textContent).not.toContain('Time\'s Up!');
@@ -94,7 +107,7 @@ describe('GameOverOverlayView', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
 
-    view.setSummary('timed', 300, '01:00', 35, 15, 6, 18, [], null, null, false);
+    view.setSummary(summary({ modeId: 'timed' }));
     const cards = Array.from(view.container.querySelectorAll('div[style*="border"]'));
     const remainingCard = cards.find(c => c.textContent?.includes('Blocks Remaining'));
 
@@ -107,7 +120,7 @@ describe('GameOverOverlayView', () => {
     const view = new GameOverOverlayView();
     document.body.appendChild(view.container);
 
-    view.setSummary('sprint', 240, '00:30', 22, 8, 5, 9, [], null, null, false);
+    view.setSummary(summary({ modeId: 'sprint' }));
 
     expect(view.container.textContent).toContain('Sprint Complete!');
     expect(view.container.textContent).toContain('9/10');

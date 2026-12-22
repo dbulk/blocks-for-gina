@@ -1,14 +1,14 @@
 import createStyleElement from '@/styling/gamestyle';
 import UINodes from '@/presentation/uinodes';
 import HudView from '@/presentation/scoredisplay';
-import GameOverOverlayView from '@/presentation/gameoveroverlayview';
+import GameOverOverlayView, { type RunSummary } from '@/presentation/gameoveroverlayview';
 import ModeSelectView from '@/presentation/modeselectview';
 import SandboxSetupView, { type SandboxConfig } from '@/presentation/sandboxsetupview';
 import OverlayManager, { type SessionUIState } from '@/presentation/overlaymanager';
 import HighScoresOverlayView from '@/presentation/highscoresoverlayview';
 import HighScoreView from '@/presentation/highscoreview';
 import type { HighScoreEntry } from '@/persistence/highscores';
-import type { PublicBoard, Scores } from '@/persistence/publicscores';
+import type { Scores } from '@/persistence/publicscores';
 import type { CanvasSizeConstraints } from '@/rendering/renderer';
 import type { ModeInfo } from '@/core/modes/mode';
 
@@ -99,21 +99,8 @@ class HTMLInterface {
     this.gameOverOverlay.addPlayAgainClickListener(func, signal);
   }
 
-  setGameOverSummary (
-    modeId: string,
-    score: number,
-    time: string,
-    blocksPopped: number,
-    blocksRemaining: number,
-    largestCluster: number,
-    totalMoves: number,
-    highScores: HighScoreEntry[],
-    rank: number | null,
-    sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean,
-    publicBoard?: PublicBoard
-  ): void {
-    this.gameOverOverlay.setSummary(modeId, score, time, blocksPopped, blocksRemaining, largestCluster, totalMoves, highScores, rank, sandboxBest, isNewSandboxBest, publicBoard);
+  setGameOverSummary (summary: RunSummary): void {
+    this.gameOverOverlay.setSummary(summary);
   }
 
   addHighScoresListener (callback: (modeId: string) => void): void {

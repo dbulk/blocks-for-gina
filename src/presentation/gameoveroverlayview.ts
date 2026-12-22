@@ -4,6 +4,24 @@ import HighScoreView from '@/presentation/highscoreview';
 import formatDuration from '@/core/formatduration';
 import { getMode } from '@/core/modes';
 
+/** How a finished run went, for the summary screen */
+interface RunSummary {
+  modeId: string
+  score: number
+  time: string
+  blocksPopped: number
+  blocksRemaining: number
+  largestCluster: number
+  totalMoves: number
+  /** The player's own best in this mode, and this run's place among them from 1. Empty for modes that aren't competitive. */
+  highScores: HighScoreEntry[]
+  rank: number | null
+  /** The best run in modes that aren't competitive */
+  sandboxBest: HighScoreEntry | null
+  isNewSandboxBest: boolean
+  publicBoard?: PublicBoard
+}
+
 class GameOverOverlayView {
   private readonly fadeDurationMs = 180;
   readonly container: HTMLDivElement;
@@ -87,34 +105,21 @@ class GameOverOverlayView {
     this.container.style.opacity = '1';
   }
 
-  setSummary (
-    modeId: string,
-    score: number,
-    time: string,
-    blocksPopped: number,
-    blocksRemaining: number,
-    largestCluster: number,
-    totalMoves: number,
-    highScores: HighScoreEntry[],
-    rank: number | null,
-    sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean,
-    publicBoard?: PublicBoard
-  ): void {
-    const { name, competitive, summary } = getMode(modeId);
+  setSummary (run: RunSummary): void {
+    const { name, competitive, summary } = getMode(run.modeId);
     this.title.textContent = summary.title;
-    this.scoreValue.textContent = `${score}`;
-    this.timeValue.textContent = time;
-    this.blocksPoppedValue.textContent = `${blocksPopped}`;
-    this.blocksRemainingValue.textContent = `${blocksRemaining}`;
+    this.scoreValue.textContent = `${run.score}`;
+    this.timeValue.textContent = run.time;
+    this.blocksPoppedValue.textContent = `${run.blocksPopped}`;
+    this.blocksRemainingValue.textContent = `${run.blocksRemaining}`;
     this.blocksRemainingCard.style.display = summary.hideBlocksRemaining ? 'none' : '';
-    this.largestClusterValue.textContent = `${largestCluster}`;
-    this.movesValue.textContent = summary.formatMoves(totalMoves);
+    this.largestClusterValue.textContent = `${run.largestCluster}`;
+    this.movesValue.textContent = summary.formatMoves(run.totalMoves);
     if (!competitive) {
-      this.renderPersonalBest(name, sandboxBest, isNewSandboxBest);
+      this.renderPersonalBest(name, run);
       return;
     }
-    this.renderLeaderboard(modeId, score, highScores, rank, publicBoard);
+    this.renderLeaderboard(run);
   }
 
   addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
@@ -154,7 +159,7 @@ class GameOverOverlayView {
     return { value, card };
   }
 
-  private renderLeaderboard (modeId: string, score: number, highScores: HighScoreEntry[], rank: number | null, publicBoard?: PublicBoard): void {
+  private renderLeaderboard ({ modeId, score, highScores, rank, publicBoard }: RunSummary): void {
     this.leaderboardTitle.textContent = 'High Scores';
     const view = new HighScoreView({ mine: highScores, place: rank === null ? -1 : rank - 1, board: publicBoard?.board ?? modeId });
     this.leaderboardList.replaceChildren(view.element);
@@ -163,7 +168,7 @@ class GameOverOverlayView {
     }
   }
 
-  private renderPersonalBest (modeName: string, sandboxBest: HighScoreEntry | null, isNewSandboxBest: boolean): void {
+  private renderPersonalBest (modeName: string, { sandboxBest, isNewSandboxBest }: RunSummary): void {
     this.leaderboardTitle.textContent = `${modeName} Personal Best`;
     this.leaderboardList.textContent = '';
 
@@ -195,3 +200,4 @@ class GameOverOverlayView {
 }
 
 export default GameOverOverlayView;
+export type { RunSummary };
