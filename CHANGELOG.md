@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1 - 2026-12-21
+
+- The game has its own icon for browser tabs and home screens
+
 ## v0.2.0 - 2026-12-21
 
 - High scores for everyone, this week and all time, in every mode but Sandbox and Infinite, on sites that keep them. Enter three initials when you make a table
