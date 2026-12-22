@@ -3,10 +3,12 @@ import formatDuration from '@/core/formatduration';
 import GameState, { type GameStateSnapshot } from '@/core/gamestate';
 import { getMode } from '@/core/modes';
 import type { GameMode, ModeBehavior } from '@/core/modes/mode';
+import type { Random } from '@/core/random';
 import type UserPreferences from '@/core/userpreferences';
 import GameEventBus from '@/events/eventbus';
 import type { RunContext } from '@/events/events';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
+import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
 import type HTMLInterface from '@/presentation/htmlinterface';
 import ScoreBoard from '@/presentation/scoreboard';
@@ -27,7 +29,11 @@ type RunPhase = 'playing' | 'ending' | 'ended';
 
 interface GameRunDependencies {
   audioController: AudioController
+  /** Deals the boards and refills. The same numbers and the same play give the same blocks. */
+  random: Random
   savedState?: GameStateSnapshot
+  /** Public scores, if the page around the game keeps them */
+  scores?: Scores
   eventBus?: GameEventBus
   gameLoopManager?: GameLoopManager
   sessionStorage?: SessionStorage
@@ -37,7 +43,7 @@ interface GameRunDependencies {
 
 /** One play-through, from the first board to the summary. Starts on construction; call dispose() when done. */
 class GameRun {
-  readonly gameState = new GameState();
+  readonly gameState: GameState;
   private readonly renderer: Renderer;
   private readonly runContext: RunContext;
   private readonly prefs: UserPreferences;
@@ -62,7 +68,8 @@ class GameRun {
     page: HTMLInterface,
     dependencies: GameRunDependencies
   ) {
-    const { gameState } = this;
+    const gameState = new GameState(dependencies.random);
+    this.gameState = gameState;
     const { signal } = this.teardown;
     const sessionStorage = dependencies.sessionStorage ?? new SessionStorage();
     this.renderer = renderer;
@@ -85,11 +92,15 @@ class GameRun {
       highScores: dependencies.highScores ?? new LocalHighScores(),
       sandboxBest: dependencies.sandboxBest ?? new LocalSandboxBest(),
       sessionStorage,
-      page
+      page,
+      scores: dependencies.scores
     });
     this.eventBus.on('blocksPopped', () => { this.audioController.playSoundEffect(); });
 
     this.start(dependencies.savedState);
+    if (this.mode.competitive) {
+      dependencies.scores?.start();
+    }
 
     const goHome = (): void => { this.returnToModeSelect(); };
     attachRunInput({ canvas: page.canvas, renderer, gameState, onPop: () => { this.pop(); }, signal });

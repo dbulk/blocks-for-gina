@@ -289,9 +289,8 @@ describe('run rules', () => {
     it('never starts a run on a board without moves', () => {
       let next = 0;
       // consecutive blocks always differ, so random boards never have a match
-      const random = vi.spyOn(Math, 'random').mockImplementation(() => (next++ % 7) / 7);
-      const { run } = createGameRun({ modeId: 'sandbox', setup: { numRows: 5, numColumns: 5, numBlockTypes: 7, clusterStrength: 0 } });
-      random.mockRestore();
+      const random = (): number => (next++ % 7) / 7;
+      const { run } = createGameRun({ modeId: 'sandbox', setup: { numRows: 5, numColumns: 5, numBlockTypes: 7, clusterStrength: 0 }, deps: { random } });
       expect(run.gameState.hasMoreMoves()).toBe(true);
     });
   });

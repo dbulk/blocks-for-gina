@@ -11,6 +11,7 @@ import {
 } from '@/core/gamemoderuntime';
 
 import Board, { findClusterAt, findClusters, type Coordinate, type GravityDirection, type GridData, type Offset } from '@/core/board';
+import type { Random } from '@/core/random';
 import RunClock from '@/core/runclock';
 import UndoHistory from '@/core/undohistory';
 import type { RunSetup } from '@/events/events';
@@ -40,7 +41,7 @@ const isEqual = (a: Coordinate, b: Coordinate): boolean => a.row === b.row && a.
 class GameState {
   popList: Coordinate[] = [];
   blocksDirty = true;
-  private readonly board = new Board();
+  private readonly board: Board;
   private readonly clock = new RunClock();
   private readonly history = new UndoHistory<GameStateSnapshot>();
   private modeRuntime: ModeRuntimeState = createModeRuntimeState();
@@ -51,6 +52,10 @@ class GameState {
   private selection: Coordinate = NOWHERE;
   private pendingPopList: Coordinate[] = [];
   private clustersCache: Coordinate[][] | null = null;
+
+  constructor (random: Random) {
+    this.board = new Board(random);
+  }
 
   get animating (): boolean {
     return this.board.animating;

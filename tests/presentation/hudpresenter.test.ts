@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import GameState from '@/core/gamestate';
 import HudPresenter from '@/presentation/hudpresenter';
+import { seeded } from '@/core/random';
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
-  const state = new GameState();
+  const state = new GameState(seeded(1));
   state.deserialize({
     griddata,
     score,
@@ -146,7 +147,7 @@ describe('HudPresenter', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
     // simulate 6 moves used (4 remaining out of 10 — <= 5 threshold)
     for (let i = 0; i < 6; i++) {
-      (state as any).totalMoves++;
+      (state as unknown as { totalMoves: number }).totalMoves++;
     }
     const presenter = new HudPresenter();
 

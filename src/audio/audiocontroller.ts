@@ -1,20 +1,31 @@
 type Channel = 'effects' | 'music';
 
+/** What can only be made once the player has clicked something */
+interface Output {
+  context: AudioContext
+  gains: Record<Channel, GainNode>
+}
+
 /**
  * Plays the pop and the music. The player's music and sound toggles decide, until the page around
  * the game sets a channel's volume, which then takes over for that channel.
+ *
+ * Both go through Web Audio, as iOS ignores the volume of an audio element. The music is still
+ * streamed by an element, because it would take over 100 MB of memory decoded.
  */
 class AudioController {
-  private readonly soundEffect: HTMLAudioElement;
-  private readonly music: HTMLAudioElement;
+  private readonly music = new Audio();
+  private output: Output | undefined;
+  private popBuffer: AudioBuffer | undefined;
+  private lastPop: AudioBufferSourceNode | undefined;
   private soundEnabled: boolean = true;
   private musicEnabled: boolean = true;
   private inRun: boolean = false;
   private readonly hostVolumes: Partial<Record<Channel, number>> = {};
 
-  constructor (soundEffectSrc: string, musicSrc: string) {
-    this.soundEffect = new Audio(soundEffectSrc);
-    this.music = new Audio(musicSrc);
+  constructor (private readonly soundEffectSrc: string, musicSrc: string) {
+    this.music.crossOrigin = 'anonymous'; // Web Audio silences files from another site without it
+    this.music.src = musicSrc;
     this.music.loop = true;
   }
 
@@ -33,21 +44,49 @@ class AudioController {
     this.update();
   }
 
-  /** Called as a run starts and when a toggle changes, so the music plays while a run is on */
+  /**
+   * Called as a run starts and when a toggle changes, so the music plays while a run is on.
+   * Browsers only allow sound after a click, so the first call must come from one.
+   */
   applySettings (isMusicEnabled: boolean, isSoundEnabled: boolean): void {
     this.musicEnabled = isMusicEnabled;
     this.soundEnabled = isSoundEnabled;
     this.inRun = true;
+    try {
+      this.output ??= this.createOutput();
+    } catch { /* No Web Audio here, so the game plays silently */ }
     this.update();
   }
 
   playSoundEffect (): void {
-    if (this.volume('effects') === 0) {
+    this.update(); // a pop is usually a click, so a chance to start anything the browser held back
+    if (this.output === undefined || this.popBuffer === undefined || this.volume('effects') === 0) {
       return;
     }
 
-    this.soundEffect.currentTime = 0;
-    this.soundEffect.play().catch(() => { });
+    // One at a time, so pops don't add up in volume or pile up while the browser holds sound back
+    this.lastPop?.stop();
+    this.lastPop = new AudioBufferSourceNode(this.output.context, { buffer: this.popBuffer });
+    this.lastPop.connect(this.output.gains.effects);
+    this.lastPop.start();
+  }
+
+  private createOutput (): Output {
+    const context = new AudioContext();
+    const createGain = (channel: Channel): GainNode => {
+      const gain = new GainNode(context, { gain: this.volume(channel) });
+      gain.connect(context.destination);
+      return gain;
+    };
+    const gains = { effects: createGain('effects'), music: createGain('music') };
+    new MediaElementAudioSourceNode(context, { mediaElement: this.music }).connect(gains.music);
+    this.loadPop(context).catch(() => { }); // the game plays on without it
+    return { context, gains };
+  }
+
+  private async loadPop (context: AudioContext): Promise<void> {
+    const response = await fetch(this.soundEffectSrc);
+    this.popBuffer = await context.decodeAudioData(await response.arrayBuffer());
   }
 
   private volume (channel: Channel): number {
@@ -56,11 +95,15 @@ class AudioController {
   }
 
   private update (): void {
-    for (const [audio, channel] of [[this.soundEffect, 'effects'], [this.music, 'music']] as const) {
-      const volume = this.volume(channel);
-      audio.volume = volume;
-      audio.muted = volume === 0; // iOS ignores volume but not muted
+    if (this.output === undefined) {
+      return;
     }
+    const { context, gains } = this.output;
+    if (context.state !== 'running') {
+      context.resume().catch(() => { }); // iOS also stops it for a call or another app
+    }
+    gains.effects.gain.value = this.volume('effects');
+    gains.music.gain.value = this.volume('music');
     if (this.inRun && this.volume('music') > 0) {
       this.music.play().catch(() => { });
     } else {

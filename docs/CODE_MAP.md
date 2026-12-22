@@ -13,6 +13,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | A mode's rules, HUD metrics, summary text or special behavior | `src/core/modes/<mode>.ts`; Classic, Antigravity and Sandbox are in `index.ts` |
 | Scoring, pops, selection, what undo restores | `src/core/gamestate.ts` |
 | Grid, clusters, gravity, board generation | `src/core/board.ts` |
+| Randomness, passed in from bootstrap as a seeded generator | `src/core/random.ts` |
 | Standard board size | `src/core/standardboard.ts` |
 | Counters that Cascade and Precision save | `src/core/gamemoderuntime.ts` |
 | Frame loop, game over, when undo is allowed | `src/run/gamerun.ts` |
@@ -20,7 +21,9 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | Toolbar actions / toolbar elements | `src/run/toolbarbindings.ts` / `src/presentation/uinodes.ts` |
 | When a run is saved | `save()` in `src/run/gamerun.ts`; hiding the page is in `src/run/pagevisibility.ts` |
 | Save format and old saves | `src/persistence/sessionsnapshot.ts`, `src/core/modes/modeid.ts` |
-| High scores | `src/persistence/highscores.ts`, recorded by `src/run/endofrunfinalizer.ts` |
+| Reading and writing storage, which may be blocked | `src/core/storage.ts` |
+| The player's own high scores | `src/persistence/highscores.ts`, recorded by `src/run/endofrunfinalizer.ts` |
+| Public high scores | `src/persistence/publicscores.ts` (what the host provides), `src/presentation/highscoreview.ts`; limits in `public/scores.json` |
 | Starting, resuming and switching runs | `src/bootstrap/blocks-4-gina.ts` |
 | Screens | `modeselectview.ts`, `sandboxsetupview.ts`, `gameoveroverlayview.ts` in `src/presentation/`, switched by `overlaymanager.ts` |
 | HUD metrics shown in every mode / HUD drawing | `src/presentation/hudpresenter.ts` / `scoredisplay.ts` |
@@ -41,10 +44,11 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 ## Easy to Break
 
 - **Saves:** `GameStateSnapshot` and `GameSettingsSnapshot` field names are the stored format. Renaming one breaks players' saves. `tests/bootstrap/run-lifecycle.integration.test.ts` loads a version 2 save.
-- **Storage keys:** `b4g` (saved run), `b4g_highscores_v1`, `b4g_sandbox_best_v1`, `b4g_prefs_v1`.
+- **Storage keys:** `b4g` (saved run), `b4g_highscores_v1`, `b4g_sandbox_best_v1`, `b4g_prefs_v1`, `b4g_initials_v1`. Use `src/core/storage.ts`, never `localStorage` directly: it throws when storage is blocked.
 - **Listeners:** the page outlives each run. Anything a run attaches must take its abort `signal`, or it leaks into the next run.
 - **Mode ids:** never compare them outside `src/core/modes/`. Add a field to `GameMode` instead. When renaming an id, add the old one to `modeid.ts`.
 - **Mode state:** fields on a mode's behavior last for one run and are not saved or undone. State that must be goes in `gamemoderuntime.ts`.
+- **Randomness:** nothing in `core/` or `run/` calls `Math.random`. Use the `random` passed in, so a board can be dealt again from its seed.
 - **Undo:** never gives back time or Precision strikes, and reverses a whole turn. Automatic pops pass `recordUndo: false`.
 - **Redrawing:** set `gameState.blocksDirty = true` after changing anything visible on the canvas.
 - **Layers:** `tests/architecture/boundaries.test.ts` fails on a forbidden import. `core/` may import only event types from other layers.

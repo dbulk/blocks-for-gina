@@ -6,7 +6,10 @@ import GameOverOverlayView from '@/presentation/gameoveroverlayview';
 import ModeSelectView from '@/presentation/modeselectview';
 import SandboxSetupView, { type SandboxConfig } from '@/presentation/sandboxsetupview';
 import OverlayManager, { type SessionUIState } from '@/presentation/overlaymanager';
+import HighScoresOverlayView from '@/presentation/highscoresoverlayview';
+import HighScoreView from '@/presentation/highscoreview';
 import type { HighScoreEntry } from '@/persistence/highscores';
+import type { PublicBoard, Scores } from '@/persistence/publicscores';
 import type { CanvasSizeConstraints } from '@/rendering/renderer';
 import type { ModeInfo } from '@/core/modes/mode';
 
@@ -22,6 +25,7 @@ class HTMLInterface {
   private readonly gameOverOverlay: GameOverOverlayView;
   private readonly modeSelectView: ModeSelectView;
   private readonly sandboxSetupView: SandboxSetupView;
+  private readonly highScoresView: HighScoresOverlayView;
   private sessionUIState: SessionUIState = 'modeSelect';
   private readonly host: Element;
 
@@ -66,11 +70,14 @@ class HTMLInterface {
     this.gameOverOverlay = new GameOverOverlayView();
     this.modeSelectView = new ModeSelectView();
     this.sandboxSetupView = new SandboxSetupView();
+    this.highScoresView = new HighScoresOverlayView();
+    this.highScoresView.addBackListener(() => { this.setSessionUIState('modeSelect'); });
 
     div.appendChild(this.scoreDisplay.div);
     this.playfield.appendChild(this.canvas);
     this.overlayManager.register('modeSelect', this.modeSelectView);
     this.overlayManager.register('sandboxSetup', this.sandboxSetupView);
+    this.overlayManager.register('highScores', this.highScoresView);
     this.overlayManager.register('start', this.startOverlay);
     this.overlayManager.register('gameOver', this.gameOverOverlay);
     this.playfield.appendChild(this.overlayLayer);
@@ -114,9 +121,23 @@ class HTMLInterface {
     highScores: HighScoreEntry[],
     rank: number | null,
     sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean
+    isNewSandboxBest: boolean,
+    publicBoard?: PublicBoard
   ): void {
-    this.gameOverOverlay.setSummary(modeId, score, time, blocksPopped, blocksRemaining, largestCluster, totalMoves, highScores, rank, sandboxBest, isNewSandboxBest);
+    this.gameOverOverlay.setSummary(modeId, score, time, blocksPopped, blocksRemaining, largestCluster, totalMoves, highScores, rank, sandboxBest, isNewSandboxBest, publicBoard);
+  }
+
+  addHighScoresListener (callback: (modeId: string) => void): void {
+    this.modeSelectView.addHighScoresClickListener(callback);
+  }
+
+  showHighScores (mode: ModeInfo, mine: HighScoreEntry[], scores?: Scores): void {
+    const view = new HighScoreView({ mine, place: -1, board: mode.id });
+    this.highScoresView.show(mode.name, view);
+    this.setSessionUIState('highScores');
+    if (scores !== undefined) {
+      void view.connect(scores);
+    }
   }
 
   hideStartButton (): void {
@@ -144,7 +165,7 @@ class HTMLInterface {
   setSessionUIState (state: SessionUIState): void {
     this.sessionUIState = state;
     this.overlayManager.setState(state);
-    const showSplash = state === 'modeSelect' || state === 'preGame' || state === 'sandboxSetup';
+    const showSplash = state === 'modeSelect' || state === 'preGame' || state === 'sandboxSetup' || state === 'highScores';
     this.canvas.style.display = showSplash ? 'none' : 'block';
 
     const showHudAndControls = !showSplash;

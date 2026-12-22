@@ -66,7 +66,7 @@ describe('mode definitions', () => {
   it('describes summaries per mode', () => {
     expect(getMode('classic').summary).toMatchObject({ title: 'Game Over', hideBlocksRemaining: false });
     expect(getMode('classic').summary.formatMoves(7)).toBe('7');
-    expect(getMode('timed').summary).toMatchObject({ title: "Time's Up!", hideBlocksRemaining: true });
+    expect(getMode('timed').summary).toMatchObject({ title: 'Time\'s Up!', hideBlocksRemaining: true });
     expect(getMode('sprint').summary.title).toBe('Sprint Complete!');
     expect(getMode('sprint').summary.formatMoves(7)).toBe('7/10');
   });

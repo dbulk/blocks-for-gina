@@ -1,0 +1,10 @@
+{
+  "boards": {
+    "classic": { "most": 200000 },
+    "timed": { "most": 200000 },
+    "sprint": { "most": 100000 },
+    "antigravity": { "most": 200000 },
+    "cascade": { "most": 100000 },
+    "precision": { "most": 250000 }
+  }
+}

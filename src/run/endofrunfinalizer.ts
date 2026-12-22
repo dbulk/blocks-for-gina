@@ -1,7 +1,9 @@
 import { getMode } from '@/core/modes';
+import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import GameEventBus from '@/events/eventbus';
 import SessionStorage from '@/persistence/sessionstorage';
 import LocalHighScores, { LocalSandboxBest, type HighScoreEntry } from '@/persistence/highscores';
+import type { PublicBoard, Scores } from '@/persistence/publicscores';
 import type GameState from '@/core/gamestate';
 import type { GameEndedEvent, RunContext } from '@/events/events';
 
@@ -18,7 +20,8 @@ interface EndOfRunView {
     highScores: HighScoreEntry[],
     rank: number | null,
     sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean
+    isNewSandboxBest: boolean,
+    publicBoard?: PublicBoard
   ) => void
 }
 
@@ -28,6 +31,7 @@ interface EndOfRunFinalizerDependencies {
   sandboxBest: LocalSandboxBest
   sessionStorage: SessionStorage
   page: EndOfRunView
+  scores?: Scores
   now?: () => number
 }
 
@@ -38,12 +42,19 @@ interface FinalizeRunInput {
   clockText: string
 }
 
+// Saves from early versions can be on other boards, whose scores don't compare
+const isStandardBoard = ({ numRows, numColumns, numBlockTypes }: RunContext['setup']): boolean =>
+  numRows === STANDARD_RUN_SETUP.numRows &&
+  numColumns === STANDARD_RUN_SETUP.numColumns &&
+  numBlockTypes === STANDARD_RUN_SETUP.numBlockTypes;
+
 class EndOfRunFinalizer {
   private readonly eventBus: GameEventBus;
   private readonly highScores: LocalHighScores;
   private readonly sandboxBest: LocalSandboxBest;
   private readonly sessionStorage: SessionStorage;
   private readonly page: EndOfRunView;
+  private readonly scores: Scores | undefined;
   private readonly now: () => number;
 
   constructor (dependencies: EndOfRunFinalizerDependencies) {
@@ -52,6 +63,7 @@ class EndOfRunFinalizer {
     this.sandboxBest = dependencies.sandboxBest;
     this.sessionStorage = dependencies.sessionStorage;
     this.page = dependencies.page;
+    this.scores = dependencies.scores;
     this.now = dependencies.now ?? Date.now;
   }
 
@@ -65,7 +77,10 @@ class EndOfRunFinalizer {
       columns: runContext.setup.numColumns,
       playedAt: this.now()
     };
-    const { competitive } = getMode(modeId);
+    const { id, competitive } = getMode(modeId);
+    const publicBoard = competitive && this.scores !== undefined && isStandardBoard(runContext.setup)
+      ? { scores: this.scores, board: id }
+      : undefined;
     const recordResult = competitive
       ? this.highScores.record(entry, modeId)
       : { rank: null, topEntries: [] };
@@ -86,7 +101,8 @@ class EndOfRunFinalizer {
       recordResult.topEntries,
       recordResult.rank,
       sandboxBestResult?.bestEntry ?? null,
-      sandboxBestResult?.isNewBest ?? false
+      sandboxBestResult?.isNewBest ?? false,
+      publicBoard
     );
 
     const gameEndedEvent: GameEndedEvent = {

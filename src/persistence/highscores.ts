@@ -1,4 +1,5 @@
 import canonicalModeId from '@/core/modes/modeid';
+import { loadStored, saveStored } from '@/core/storage';
 
 interface HighScoreEntry {
   score: number
@@ -107,40 +108,31 @@ class LocalHighScores {
   }
 
   private readBuckets (): HighScoreBuckets {
-    const raw = globalThis.localStorage?.getItem(this.storageKey);
-    if (raw === null || raw === undefined) {
+    const parsed = loadStored(this.storageKey);
+    if (Array.isArray(parsed)) {
+      const migrated: HighScoreBuckets = {
+        [DEFAULT_MODE_ID]: normalizeEntries(parsed, this.maxEntries)
+      };
+      this.writeBuckets(migrated);
+      return migrated;
+    }
+
+    if (typeof parsed !== 'object' || parsed === null) {
       return {};
     }
 
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed)) {
-        const migrated: HighScoreBuckets = {
-          [DEFAULT_MODE_ID]: normalizeEntries(parsed, this.maxEntries)
-        };
-        this.writeBuckets(migrated);
-        return migrated;
-      }
-
-      if (typeof parsed !== 'object' || parsed === null) {
-        return {};
-      }
-
-      const buckets: HighScoreBuckets = {};
-      for (const [modeId, modeEntries] of Object.entries(parsed as Record<string, unknown>)) {
-        // two stored ids can map to one mode, so add to its bucket
-        const key = sanitizeModeId(modeId);
-        const entries = Array.isArray(modeEntries) ? modeEntries : [];
-        buckets[key] = normalizeEntries([...(buckets[key] ?? []), ...entries], this.maxEntries);
-      }
-      return buckets;
-    } catch {
-      return {};
+    const buckets: HighScoreBuckets = {};
+    for (const [modeId, modeEntries] of Object.entries(parsed as Record<string, unknown>)) {
+      // two stored ids can map to one mode, so add to its bucket
+      const key = sanitizeModeId(modeId);
+      const entries = Array.isArray(modeEntries) ? modeEntries : [];
+      buckets[key] = normalizeEntries([...(buckets[key] ?? []), ...entries], this.maxEntries);
     }
+    return buckets;
   }
 
   private writeBuckets (buckets: HighScoreBuckets): void {
-    globalThis.localStorage?.setItem(this.storageKey, JSON.stringify(buckets));
+    saveStored(this.storageKey, buckets);
   }
 }
 
@@ -152,16 +144,8 @@ class LocalSandboxBest {
   }
 
   getBest (): HighScoreEntry | null {
-    const raw = globalThis.localStorage?.getItem(this.storageKey);
-    if (raw === null || raw === undefined) {
-      return null;
-    }
-
-    try {
-      return sanitizeEntry(JSON.parse(raw) as unknown);
-    } catch {
-      return null;
-    }
+    const stored = loadStored(this.storageKey);
+    return stored === null ? null : sanitizeEntry(stored);
   }
 
   record (entry: HighScoreEntry): SandboxBestRecordResult {
@@ -169,7 +153,7 @@ class LocalSandboxBest {
     const currentBest = this.getBest();
 
     if (currentBest === null || compareEntries(sanitizedEntry, currentBest) < 0) {
-      globalThis.localStorage?.setItem(this.storageKey, JSON.stringify(sanitizedEntry));
+      saveStored(this.storageKey, sanitizedEntry);
       return { bestEntry: sanitizedEntry, isNewBest: true };
     }
 
