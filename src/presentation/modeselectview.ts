@@ -8,6 +8,9 @@ class ModeSelectView {
   private readonly toggleButtons: HTMLButtonElement[] = [];
   private readonly toggleRow: HTMLDivElement;
   private listener: ModeSelectListener | null = null;
+  private highScoresListener: ModeSelectListener | null = null;
+  private readonly highScoresBtn: HTMLButtonElement;
+  private readonly competitiveModeIds = new Set<string>();
   private resumeListener: (() => void) | null = null;
   private readonly resumeBtn: HTMLButtonElement;
 
@@ -44,12 +47,20 @@ class ModeSelectView {
       }
     });
 
+    this.highScoresBtn = document.createElement('button');
+    this.highScoresBtn.className = 'mode-scores-btn';
+    this.highScoresBtn.textContent = 'High Scores';
+    this.highScoresBtn.addEventListener('click', () => {
+      this.highScoresListener?.(this.selectedModeId);
+    });
+
     const credits = this.createCredits();
 
     const playSection = document.createElement('div');
     playSection.className = 'mode-select-section';
     playSection.appendChild(this.resumeBtn);
     playSection.appendChild(playBtn);
+    playSection.appendChild(this.highScoresBtn);
 
     const modeSection = document.createElement('div');
     modeSection.className = 'mode-select-section';
@@ -69,8 +80,12 @@ class ModeSelectView {
   setModes (modes: readonly ModeInfo[]): void {
     this.toggleRow.innerHTML = '';
     this.toggleButtons.length = 0;
+    this.competitiveModeIds.clear();
     for (const mode of modes) {
       const btn = this.createModeToggle(mode);
+      if (mode.competitive) {
+        this.competitiveModeIds.add(mode.id);
+      }
       if (mode.implemented) {
         this.toggleButtons.push(btn);
       } else {
@@ -90,6 +105,10 @@ class ModeSelectView {
 
   addModeCardClickListener (callback: ModeSelectListener): void {
     this.listener = callback;
+  }
+
+  addHighScoresClickListener (callback: ModeSelectListener): void {
+    this.highScoresListener = callback;
   }
 
   addResumeClickListener (callback: () => void): void {
@@ -119,6 +138,8 @@ class ModeSelectView {
   }
 
   private updateSelection (): void {
+    // hidden rather than removed, so the buttons below don't move
+    this.highScoresBtn.style.visibility = this.competitiveModeIds.has(this.selectedModeId) ? '' : 'hidden';
     for (const btn of this.toggleButtons) {
       btn.classList.toggle('selected', btn.dataset.modeId === this.selectedModeId);
     }

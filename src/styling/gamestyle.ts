@@ -492,6 +492,151 @@ styleElement.textContent = `
     color: #ddd;
   }
 
+  button.mode-scores-btn {
+    display: block;
+    margin: 0 auto;
+    padding: 8px 28px;
+    font-size: 14px;
+    background-color: transparent;
+    border: 2px solid #555;
+    color: #bbb;
+  }
+
+  button.mode-scores-btn:hover {
+    border-color: #888;
+    background-color: transparent;
+    color: #ddd;
+  }
+
+  .game-over-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow: auto;
+    z-index: 10;
+  }
+
+  .game-over-panel,
+  .high-scores-panel {
+    width: min(100%, 420px);
+    margin: auto;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 2px solid #0089b3;
+    border-radius: 8px;
+    color: #fff;
+    text-align: center;
+    user-select: none;
+    background-color: rgba(0, 0, 0, 0.85);
+  }
+
+  .high-scores {
+    font-size: 13px;
+  }
+
+  .high-scores .high-scores-note {
+    margin: 0 0 6px;
+  }
+
+  .high-scores form {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .high-scores input {
+    width: 6ch;
+    padding: 6px 8px;
+    background: #1a1a2e;
+    border: 1px solid #0089b3;
+    border-radius: 6px;
+    color: #fff;
+    font: 700 20px monospace;
+    letter-spacing: 0.3ch;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .high-scores button {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .high-scores button.high-scores-enter,
+  .high-scores button[aria-pressed="true"] {
+    background-color: #0089b3;
+  }
+
+  .high-scores button.high-scores-enter:disabled {
+    background-color: #888;
+  }
+
+  .high-scores-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .high-scores [hidden] {
+    display: none;
+  }
+
+  .high-scores ol {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: place;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .high-scores li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.2);
+    counter-increment: place;
+  }
+
+  .high-scores li::before {
+    content: "#" counter(place);
+    width: 3ch;
+    text-align: left;
+    color: #d5f4ff;
+  }
+
+  .high-scores li span {
+    flex: 1;
+    text-align: left;
+    font-size: 13px;
+  }
+
+  .high-scores li small {
+    color: #ccc;
+  }
+
+  .high-scores li.new {
+    background-color: rgba(0, 137, 179, 0.45);
+  }
+
+  .high-scores li.none {
+    justify-content: center;
+    color: #ccc;
+  }
+
+  .high-scores li.none::before {
+    content: none;
+  }
+
   .game-over-action-row {
     display: flex;
     gap: 10px;

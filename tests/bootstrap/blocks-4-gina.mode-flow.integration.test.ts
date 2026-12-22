@@ -127,6 +127,8 @@ vi.mock('@/presentation/htmlinterface', () => ({
       state.modeSelectListener = callback;
     }
 
+    addHighScoresListener (): void {}
+
     addSandboxStartListener (callback: (config: SandboxConfig) => void): void {
       state.sandboxStartListener = callback;
     }

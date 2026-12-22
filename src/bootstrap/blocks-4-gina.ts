@@ -7,6 +7,8 @@ import PreferencesPresenter from '@/presentation/preferencespresenter';
 import { GAME_MODES, getMode } from '@/core/modes';
 import { seeded } from '@/core/random';
 import Renderer from '@/rendering/renderer';
+import LocalHighScores from '@/persistence/highscores';
+import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { RunContext } from '@/events/events';
@@ -20,6 +22,8 @@ class Blocks4Gina extends HTMLElement {
   static readonly observedAttributes = CHANNELS.map((channel) => `${channel}-volume`);
   /** The sounds a page around the game can set the volume of, each with an attribute such as music-volume */
   readonly channels = CHANNELS;
+  /** Set by a page that keeps public scores. Without it, there are only the player's own. */
+  scores: Scores | undefined = undefined;
 
   private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
   private ui: HTMLInterface['ui'] | undefined;
@@ -85,7 +89,8 @@ class Blocks4Gina extends HTMLElement {
         audioController,
         random: seeded(Date.now()),
         sessionStorage,
-        savedState
+        savedState,
+        scores: this.scores
       });
     };
 
@@ -122,6 +127,10 @@ class Blocks4Gina extends HTMLElement {
       } else {
         startRun({ modeId, source: 'modeSelect', setup: STANDARD_RUN_SETUP });
       }
+    });
+
+    page.addHighScoresListener((modeId: string) => {
+      page.showHighScores(getMode(modeId), new LocalHighScores().getTopEntries(modeId), this.scores);
     });
 
     page.addSandboxStartListener((config) => {

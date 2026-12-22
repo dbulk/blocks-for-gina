@@ -199,7 +199,8 @@ describe('GameRun event sequencing', () => {
       [],
       null,
       expect.objectContaining({ score: expect.any(Number), rows: expect.any(Number), columns: expect.any(Number) }),
-      true
+      true,
+      undefined
     );
   });
 
