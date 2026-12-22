@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import SessionStorage from '@/persistence/sessionstorage';
+import { stubLocalStorage } from '../fixtures/storage';
 
 const makeStateSnapshot = (overrides: Record<string, unknown> = {}) => ({
   griddata: [[1, 1], [2, 3]],
@@ -17,41 +18,8 @@ const makeSettingsSnapshot = (overrides: Record<string, unknown> = {}) => ({
   ...overrides
 });
 
-class LocalStorageMock implements Storage {
-  private store = new Map<string, string>();
-  get length (): number {
-    return this.store.size;
-  }
-
-  clear (): void {
-    this.store.clear();
-  }
-
-  getItem (key: string): string | null {
-    return this.store.get(key) ?? null;
-  }
-
-  key (index: number): string | null {
-    return Array.from(this.store.keys())[index] ?? null;
-  }
-
-  removeItem (key: string): void {
-    this.store.delete(key);
-  }
-
-  setItem (key: string, value: string): void {
-    this.store.set(key, value);
-  }
-}
-
 describe('SessionStorage', () => {
-  beforeEach(() => {
-    Object.defineProperty(globalThis, 'localStorage', {
-      value: new LocalStorageMock(),
-      configurable: true,
-      writable: true
-    });
-  });
+  beforeEach(stubLocalStorage);
 
   it('persists and loads versioned session snapshots', () => {
     const sessionStorage = new SessionStorage('test-key');

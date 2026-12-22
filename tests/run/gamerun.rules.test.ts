@@ -191,6 +191,25 @@ describe('run rules', () => {
     });
   });
 
+  it('slides blocks into place by itself, then lets the next turn go on', () => {
+    const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+    game.click(0, 0);
+    game.frame();
+    expect(game.state.animating).toBe(true);
+    expect(game.state.getBlockOffset({ row: 1, col: 0 }).x).toBe(1);
+
+    vi.advanceTimersByTime(40);
+    const halfway = game.state.getBlockOffset({ row: 1, col: 0 }).x;
+    expect(halfway).toBeGreaterThan(0);
+    expect(halfway).toBeLessThan(1);
+
+    vi.advanceTimersByTime(200);
+    expect(game.state.animating).toBe(false);
+    expect(game.state.getBlockOffset({ row: 1, col: 0 }).x).toBe(0);
+    game.frame();
+    expect(game.state.getBlocksPopped()).toBe(5);
+  });
+
   describe('saving', () => {
     it('saves when the page is hidden or left, and not when shown', () => {
       const game = play('classic', TWO_PAIRS);

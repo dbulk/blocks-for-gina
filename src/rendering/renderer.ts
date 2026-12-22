@@ -91,10 +91,6 @@ class Renderer {
     }
   }
 
-  getGridIndicesFromMouse (event: MouseEvent): Coordinate {
-    return this.getGridIndicesFromClientPosition(event.clientX, event.clientY);
-  }
-
   getGridIndicesFromClientPosition (clientX: number, clientY: number): Coordinate {
     const rect = this.canvas.getBoundingClientRect();
     const mouseX = clientX - rect.left;

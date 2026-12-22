@@ -5,14 +5,14 @@ import { dispatchPointerUp } from '../fixtures/gamerun';
 import * as randomness from '@/core/random';
 
 // Uses the real page and game run; only canvas drawing and audio are faked.
-const spies = vi.hoisted(() => ({ audioCreated: 0, sound: vi.fn(), pauseMusic: vi.fn() }));
+const spies = vi.hoisted(() => ({ audioCreated: 0, sound: vi.fn(), pauseMusic: vi.fn(), applySettings: vi.fn(), hostVolume: new Map<string, number | undefined>() }));
 
 vi.mock('@/audio/audiocontroller', () => ({
   default: class {
     constructor () { spies.audioCreated++; }
-    applySettings (): void {}
-    setHostVolume (): void {}
-    hasHostVolume (): boolean { return false; }
+    applySettings (music: boolean, sound: boolean): void { spies.applySettings(music, sound); }
+    setHostVolume (channel: string, volume: number | undefined): void { spies.hostVolume.set(channel, volume); }
+    hasHostVolume (channel: string): boolean { return spies.hostVolume.get(channel) !== undefined; }
     playSoundEffect (): void { spies.sound(); }
     pauseMusic (): void { spies.pauseMusic(); }
     close (): void {}
@@ -86,6 +86,7 @@ describe('run lifecycle', () => {
   beforeEach(() => {
     localStorage.clear();
     spies.audioCreated = 0;
+    spies.hostVolume.clear();
     const element = document.createElement('blocks-4-gina');
     document.body.replaceChildren(element);
     root = element.shadowRoot as ShadowRoot;
@@ -143,6 +144,76 @@ describe('run lifecycle', () => {
     button('Home').click();
     expect(readSave()?.state.griddata).toHaveLength(10);
     expect(readSave()?.settings).toMatchObject({ numRows: 10, numColumns: 20, numBlockTypes: 5, modeId: 'timed' });
+  });
+
+  it('gives Sandbox the board chosen, and goes back to the menu without one', () => {
+    start('Sandbox');
+    button('← Back').click();
+    expect(button('Sandbox').closest<HTMLElement>('.mode-select-backdrop')?.style.display).toBe('flex');
+
+    start('Sandbox');
+    const choose = (id: string, value: string): void => { (root.querySelector(id) as HTMLInputElement).value = value; };
+    choose('#sandbox-rows', '8');
+    choose('#sandbox-columns', '12');
+    choose('#sandbox-block-types', '6');
+    button('Start Game').click();
+    button('Home').click();
+    expect(readSave()?.settings).toMatchObject({ numRows: 8, numColumns: 12, numBlockTypes: 6, modeId: 'sandbox' });
+    expect(button('Resume Sandbox').style.display).toBe('block');
+  });
+
+  it('shows a mode\'s high scores from the menu, with the public ones if the page has them', async () => {
+    localStorage.setItem('b4g_highscores_v1', JSON.stringify({ timed: [{ score: 4321, elapsedSeconds: 60, rows: 10, columns: 20, playedAt: 1 }] }));
+    const top = vi.fn(async () => ({ week: [], all: [{ initials: 'GMA', score: 9876 }] }));
+    Object.assign(root.host, { scores: { start: vi.fn(), top, submit: vi.fn() } });
+
+    button('Timed').click();
+    button('High Scores').click();
+    await vi.waitFor(() => { expect(root.querySelector('.high-scores-panel')?.textContent).toContain('GMA'); });
+    expect(top).toHaveBeenCalledWith('timed');
+    const panel = root.querySelector('.high-scores-panel') as HTMLElement;
+    expect(panel.textContent).toContain('Timed High Scores');
+    button('Mine').click();
+    expect(panel.textContent).toContain('4321');
+
+    button('Back').click();
+    expect(panel.parentElement?.style.display).toBe('none');
+  });
+
+  it('applies the toolbar\'s settings at once and remembers them', () => {
+    start('Classic');
+    expect(spies.applySettings).toHaveBeenLastCalledWith(true, true);
+    button('🎵').click();
+    expect(spies.applySettings).toHaveBeenLastCalledWith(false, true);
+    button('🔊').click();
+    expect(spies.applySettings).toHaveBeenLastCalledWith(false, false);
+    const style = root.querySelector('#block-style') as HTMLSelectElement;
+    style.value = 'Neon';
+    style.dispatchEvent(new Event('input'));
+    button('Home').click();
+
+    const element = document.createElement('blocks-4-gina');
+    document.body.replaceChildren(element);
+    root = element.shadowRoot as ShadowRoot;
+    expect(button('🎵').classList.contains('active')).toBe(false);
+    expect(button('🔊').classList.contains('active')).toBe(false);
+    expect((root.querySelector('#block-style') as HTMLSelectElement).value).toBe('Neon');
+  });
+
+  it('hides its own toggle for a volume the page sets, until the page stops setting it', () => {
+    root.host.setAttribute('music-volume', '3');
+    expect(spies.hostVolume.get('music')).toBe(1);
+    expect(button('🎵').style.display).toBe('none');
+    expect(button('🔊').style.display).toBe('');
+
+    root.host.setAttribute('effects-volume', '0');
+    expect(spies.hostVolume.get('effects')).toBe(0);
+    expect(button('🔊').style.display).toBe('none');
+
+    root.host.setAttribute('music-volume', 'loud');
+    root.host.removeAttribute('effects-volume');
+    expect(button('🎵').style.display).toBe('');
+    expect(button('🔊').style.display).toBe('');
   });
 
   it('resumes an existing version 2 save with its own setup', () => {

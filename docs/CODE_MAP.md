@@ -60,8 +60,10 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 
 - `tests/fixtures/gamerun.ts`: `createGameRun()` with a fake page; `runFrame(run)` advances one tick.
 - `tests/fixtures/state.ts`: `createState(grid)` builds a saved state.
+- `tests/fixtures/storage.ts`: `stubLocalStorage()` gives a test an empty `localStorage`.
+- `tests/core/modes/behavior.test.ts`: a mode's own rules, without a page or frames. Start here for a new mode.
 - `tests/run/gamerun.rules.test.ts`: gameplay rules through clicks and frames.
-- `tests/bootstrap/run-lifecycle.integration.test.ts`: the real page across several runs.
+- `tests/bootstrap/run-lifecycle.integration.test.ts`: the real page across several runs, with only drawing and audio faked. Prefer it to mocking the page.
 
 ## Conventions
 

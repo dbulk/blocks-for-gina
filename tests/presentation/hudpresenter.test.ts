@@ -105,16 +105,6 @@ describe('HudPresenter', () => {
     expect(score?.value).toBe('77');
   });
 
-  it('shows sandbox mode label for sandbox mode', () => {
-    const state = makeStateFromGrid([[1, 2], [3, 4]]);
-    const presenter = new HudPresenter();
-
-    const metrics = presenter.getMetrics(state, 'sandbox');
-    const mode = getByKey(metrics, 'mode');
-
-    expect(mode?.value).toBe('Sandbox');
-  });
-
   it('shows timed mode with countdown and no moves metric', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
     const presenter = new HudPresenter();

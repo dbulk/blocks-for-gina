@@ -1,41 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import LocalHighScores, { LocalSandboxBest } from '@/persistence/highscores';
-
-class LocalStorageMock implements Storage {
-  private store = new Map<string, string>();
-  get length (): number {
-    return this.store.size;
-  }
-
-  clear (): void {
-    this.store.clear();
-  }
-
-  getItem (key: string): string | null {
-    return this.store.get(key) ?? null;
-  }
-
-  key (index: number): string | null {
-    return Array.from(this.store.keys())[index] ?? null;
-  }
-
-  removeItem (key: string): void {
-    this.store.delete(key);
-  }
-
-  setItem (key: string, value: string): void {
-    this.store.set(key, value);
-  }
-}
+import { stubLocalStorage } from '../fixtures/storage';
 
 describe('high score persistence', () => {
-  beforeEach(() => {
-    Object.defineProperty(globalThis, 'localStorage', {
-      value: new LocalStorageMock(),
-      configurable: true,
-      writable: true
-    });
-  });
+  beforeEach(stubLocalStorage);
 
   it('keeps ranked scores ordered by score then faster time', () => {
     const scores = new LocalHighScores('ranked-test', 10);

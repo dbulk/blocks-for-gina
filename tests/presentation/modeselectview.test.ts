@@ -33,32 +33,17 @@ describe('ModeSelectView', () => {
     document.body.removeChild(view.container);
   });
 
-  it('classic toggle is selected by default', () => {
+  it('selects Classic until another mode is clicked, and only offers scores for modes that keep them', () => {
     const view = new ModeSelectView();
     view.setModes(ALL_MODES);
-    document.body.appendChild(view.container);
+    const selected = (): Array<string | null> => Array.from(view.container.querySelectorAll('.mode-toggle.selected')).map((el) => el.textContent);
+    const scores = view.container.querySelector('.mode-scores-btn') as HTMLButtonElement;
+    expect(selected()).toEqual(['Classic']);
+    expect(scores.style.visibility).toBe('');
 
-    const classicToggle = view.container.querySelector('button.mode-toggle[data-mode-id="classic"]') as HTMLButtonElement;
-    const sandboxToggle = view.container.querySelector('button.mode-toggle[data-mode-id="sandbox"]') as HTMLButtonElement;
-    expect(classicToggle.classList.contains('selected')).toBe(true);
-    expect(sandboxToggle.classList.contains('selected')).toBe(false);
-
-    document.body.removeChild(view.container);
-  });
-
-  it('clicking sandbox toggle selects it and deselects classic', () => {
-    const view = new ModeSelectView();
-    view.setModes(ALL_MODES);
-    document.body.appendChild(view.container);
-
-    const classicToggle = view.container.querySelector('button.mode-toggle[data-mode-id="classic"]') as HTMLButtonElement;
-    const sandboxToggle = view.container.querySelector('button.mode-toggle[data-mode-id="sandbox"]') as HTMLButtonElement;
-    sandboxToggle.click();
-
-    expect(sandboxToggle.classList.contains('selected')).toBe(true);
-    expect(classicToggle.classList.contains('selected')).toBe(false);
-
-    document.body.removeChild(view.container);
+    (view.container.querySelector('[data-mode-id="sandbox"]') as HTMLButtonElement).click();
+    expect(selected()).toEqual(['Sandbox']);
+    expect(scores.style.visibility).toBe('hidden');
   });
 
   it('clicking Play calls callback with selected mode', () => {
@@ -79,21 +64,6 @@ describe('ModeSelectView', () => {
     document.body.removeChild(view.container);
   });
 
-  it('Play defaults to classic without selecting a toggle', () => {
-    const view = new ModeSelectView();
-    view.setModes(ALL_MODES);
-    document.body.appendChild(view.container);
-    const callback = vi.fn();
-    view.addModeCardClickListener(callback);
-
-    const playBtn = view.container.querySelector('button.mode-play-btn') as HTMLButtonElement;
-    playBtn.click();
-
-    expect(callback).toHaveBeenCalledWith('classic');
-
-    document.body.removeChild(view.container);
-  });
-
   it('setModes replaces existing toggles', () => {
     const view = new ModeSelectView();
     view.setModes([{ id: 'classic', name: 'Classic', description: '', implemented: true, competitive: true }]);
@@ -104,19 +74,6 @@ describe('ModeSelectView', () => {
     expect(toggles.length).toBe(8);
 
     document.body.removeChild(view.container);
-  });
-
-  it('setVisible(false) hides the container', () => {
-    const view = new ModeSelectView();
-    view.setVisible(false);
-    expect(view.container.style.display).toBe('none');
-  });
-
-  it('setVisible(true) shows the container', () => {
-    const view = new ModeSelectView();
-    view.setVisible(false);
-    view.setVisible(true);
-    expect(view.container.style.display).toBe('flex');
   });
 });
 
