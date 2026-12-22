@@ -1,4 +1,4 @@
-import styleElement from '@/styling/gamestyle';
+import createStyleElement from '@/styling/gamestyle';
 import UINodes from '@/presentation/uinodes';
 import HudView from '@/presentation/scoredisplay';
 import StartOverlayView from '@/presentation/startoverlayview';
@@ -31,7 +31,7 @@ class HTMLInterface {
 
   constructor (root: ShadowRoot) {
     this.host = root.host;
-    root.appendChild(styleElement);
+    root.appendChild(createStyleElement());
     this.isvalid = true;
     const topDiv = document.createElement('div');
     root.appendChild(topDiv);
