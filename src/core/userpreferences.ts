@@ -1,5 +1,6 @@
 import { DEFAULT_BLOCK_STYLE, isBlockStyle, type BlockStyle } from '@/core/blockstyle';
 import { SANDBOX_MAX_BLOCK_TYPES } from '@/core/sandboxconstraints';
+import { loadStored, saveStored } from '@/core/storage';
 
 const PREFS_STORAGE_KEY = 'b4g_prefs_v1';
 
@@ -29,22 +30,11 @@ class UserPreferences {
       blockStyle: this.blockStyle,
       blockColors: this.blockColors
     };
-    globalThis.localStorage?.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+    saveStored(PREFS_STORAGE_KEY, payload);
   }
 
   load (): void {
-    const raw = globalThis.localStorage?.getItem(PREFS_STORAGE_KEY);
-    if (raw === null || raw === undefined) {
-      return;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return;
-    }
-
+    const parsed = loadStored(PREFS_STORAGE_KEY);
     if (!this.isPreferencesPayload(parsed)) {
       return;
     }

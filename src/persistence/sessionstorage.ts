@@ -1,4 +1,5 @@
 import { getMode } from '@/core/modes';
+import { loadStored, removeStored, saveStored } from '@/core/storage';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import { createSessionSnapshot, translateStoredSessionSnapshot, type GameSettingsSnapshot, type SessionSnapshot } from '@/persistence/sessionsnapshot';
 
@@ -10,28 +11,15 @@ class SessionStorage {
   }
 
   save (state: GameStateSnapshot, settings: GameSettingsSnapshot): void {
-    const snapshot = createSessionSnapshot(state, settings);
-    localStorage.setItem(this.storageKey, JSON.stringify(snapshot));
+    saveStored(this.storageKey, createSessionSnapshot(state, settings));
   }
 
   load (): SessionSnapshot | null {
-    const raw = localStorage.getItem(this.storageKey);
-    if (raw === null) {
-      return null;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return null;
-    }
-
-    return translateStoredSessionSnapshot(parsed);
+    return translateStoredSessionSnapshot(loadStored(this.storageKey));
   }
 
   clear (): void {
-    localStorage.removeItem(this.storageKey);
+    removeStored(this.storageKey);
   }
 
   hasSavedGame (): boolean {

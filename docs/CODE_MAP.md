@@ -20,6 +20,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | Toolbar actions / toolbar elements | `src/run/toolbarbindings.ts` / `src/presentation/uinodes.ts` |
 | When a run is saved | `save()` in `src/run/gamerun.ts`; hiding the page is in `src/run/pagevisibility.ts` |
 | Save format and old saves | `src/persistence/sessionsnapshot.ts`, `src/core/modes/modeid.ts` |
+| Reading and writing storage, which may be blocked | `src/core/storage.ts` |
 | High scores | `src/persistence/highscores.ts`, recorded by `src/run/endofrunfinalizer.ts` |
 | Starting, resuming and switching runs | `src/bootstrap/blocks-4-gina.ts` |
 | Screens | `modeselectview.ts`, `sandboxsetupview.ts`, `gameoveroverlayview.ts` in `src/presentation/`, switched by `overlaymanager.ts` |
@@ -41,7 +42,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 ## Easy to Break
 
 - **Saves:** `GameStateSnapshot` and `GameSettingsSnapshot` field names are the stored format. Renaming one breaks players' saves. `tests/bootstrap/run-lifecycle.integration.test.ts` loads a version 2 save.
-- **Storage keys:** `b4g` (saved run), `b4g_highscores_v1`, `b4g_sandbox_best_v1`, `b4g_prefs_v1`.
+- **Storage keys:** `b4g` (saved run), `b4g_highscores_v1`, `b4g_sandbox_best_v1`, `b4g_prefs_v1`. Use `src/core/storage.ts`, never `localStorage` directly: it throws when storage is blocked.
 - **Listeners:** the page outlives each run. Anything a run attaches must take its abort `signal`, or it leaks into the next run.
 - **Mode ids:** never compare them outside `src/core/modes/`. Add a field to `GameMode` instead. When renaming an id, add the old one to `modeid.ts`.
 - **Mode state:** fields on a mode's behavior last for one run and are not saved or undone. State that must be goes in `gamemoderuntime.ts`.
