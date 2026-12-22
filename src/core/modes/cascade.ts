@@ -5,6 +5,9 @@ const MIN_FOLLOW_UP_CLUSTER_SIZE = 3;
 /** Each player pop earns one automatic follow-up, if a cluster at least as large as the opening remains. */
 class CascadeBehavior extends DefaultBehavior {
   onPop (): number {
+    if (this.gameState.getNumBlocksToPop() === 0) {
+      return 0; // not a move, so the last one plays on
+    }
     this.gameState.startCascadeTurn();
     const popped = this.gameState.doPop();
     if (popped > 0) {
