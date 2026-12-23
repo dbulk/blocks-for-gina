@@ -207,79 +207,6 @@ const css = `
     margin: auto;
   }
 
-  .mode-select-title {
-    margin: 0;
-    text-align: center;
-    color: #d5f4ff;
-    font-size: clamp(28px, 4.8cqw, 46px);
-    line-height: 1.1;
-    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  }
-
-  .mode-select-section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid rgba(0, 137, 179, 0.3);
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.18);
-  }
-
-  .mode-toggles {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    width: 100%;
-    margin: 0 auto;
-  }
-
-  @container (min-width: 560px) {
-    .mode-toggles {
-      grid-template-columns: repeat(4, 1fr);
-      width: fit-content;
-    }
-  }
-
-  button.mode-toggle {
-    padding: 10px 12px;
-    font-size: clamp(12px, 3.5cqw, 15px);
-    font-weight: 600;
-    border-radius: 6px;
-    border: 2px solid #555;
-    background-color: rgba(255, 255, 255, 0.07);
-    color: #bbb;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-  }
-
-  @container (min-width: 560px) {
-    button.mode-toggle {
-      padding: 10px 24px;
-      font-size: clamp(13px, 1.8cqw, 15px);
-    }
-  }
-
-  button.mode-toggle:disabled {
-    opacity: 0.35;
-    cursor: default;
-    border-color: #444;
-    color: #888;
-  }
-
-  button.mode-toggle:hover:not(.selected) {
-    border-color: #888;
-    color: #ddd;
-    background-color: rgba(255, 255, 255, 0.12);
-  }
-
-  button.mode-toggle.selected {
-    border-color: #0089b3;
-    background-color: rgba(0, 137, 179, 0.25);
-    color: #d5f4ff;
-  }
-
   button.mode-play-btn {
     display: block;
     margin: 0 auto;
@@ -296,27 +223,6 @@ const css = `
 
   button.mode-play-btn:active {
     background-color: #00779d;
-  }
-
-  button.mode-resume-btn {
-    display: block;
-    margin: 0 auto 10px;
-    padding: 14px 48px;
-    font-size: clamp(15px, 2cqw, 18px);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    background-color: transparent;
-    border: 2px solid #0089b3;
-    color: #d5f4ff;
-  }
-
-  button.mode-resume-btn:hover {
-    background-color: rgba(0, 137, 179, 0.2);
-    border-color: #1aaad8;
-  }
-
-  button.mode-resume-btn:active {
-    background-color: rgba(0, 137, 179, 0.35);
   }
 
   .sandbox-setup-title {
@@ -390,22 +296,6 @@ const css = `
     color: #ddd;
   }
 
-  button.mode-scores-btn {
-    display: block;
-    margin: 0 auto;
-    padding: 8px 28px;
-    font-size: 14px;
-    background-color: transparent;
-    border: 2px solid #555;
-    color: #bbb;
-  }
-
-  button.mode-scores-btn:hover {
-    border-color: #888;
-    background-color: transparent;
-    color: #ddd;
-  }
-
   .game-over-backdrop {
     position: fixed;
     inset: 0;
@@ -418,8 +308,7 @@ const css = `
     z-index: 10;
   }
 
-  .game-over-panel,
-  .high-scores-panel {
+  .game-over-panel {
     width: min(100%, 420px);
     margin: auto;
     padding: 10px 12px;
@@ -555,40 +444,6 @@ const css = `
     background-color: #1aaad8;
   }
 
-  .credits-grid {
-    margin-top: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    user-select: none;
-  }
-
-  .credits-card {
-    border: 1px solid #0089b3;
-    border-radius: 8px;
-    padding: 10px;
-    background-color: rgba(0, 0, 0, 0.2);
-    min-height: 120px;
-  }
-
-  .credits-card h2 {
-    margin: 0 0 6px 0;
-    color: #d5f4ff;
-    font-size: 15px;
-  }
-
-  .credits-card p {
-    margin: 2px 0;
-    font-size: 13px;
-    line-height: 1.3;
-  }
-
-  @container (max-width: 900px) {
-    .credits-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
   @container (max-width: 640px) {
     .blocks4Gina {
       padding: 8px;
@@ -626,15 +481,115 @@ const css = `
       width: 18px;
       border-radius: 18px;
     }
+  }
 
-    .credits-grid {
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-
-    .credits-card {
-      min-height: auto;
-    }
+  /* The start screen. Every measure is of the box, so Play is in the same place in every game. */
+  .start {
+    position: fixed; /* to the whole box, as the menus are */
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .start canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .main { position: absolute; inset: 0; }
+  .main[inert] { visibility: hidden; } /* under a page that's open */
+  .top {
+    position: absolute;
+    inset: 0 12px auto;
+    height: 50cqh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5cqh;
+  }
+  .start h1 { flex: none; font-size: min(12cqw, 14cqh); line-height: 1; }
+  .start h1 svg { display: block; fill: currentColor; }
+  .top p { margin: 0; font-size: clamp(13px, 2.6cqh, 17px); opacity: .85; }
+  .play {
+    --height: clamp(46px, 10cqh, 60px);
+    position: absolute;
+    top: 53cqh;
+    left: calc(50% - 100px);
+    width: 200px;
+    height: var(--height);
+    background: var(--go, var(--accent));
+    color: var(--on-go, #fff);
+    font-size: clamp(20px, 4cqh, 26px);
+  }
+  /* From Play down to the links */
+  .under {
+    position: absolute;
+    inset: calc(53cqh + clamp(46px, 10cqh, 60px)) 8px calc(2.5cqh + 48px);
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 2cqh;
+    overflow: auto;
+  }
+  .choices { display: contents; }
+  .under button { min-height: 44px; padding: 0 14px; }
+  .under [aria-pressed=true] { background: var(--go, var(--accent)); color: var(--on-go, #fff); }
+  .links { position: absolute; inset: auto 8px 2.5cqh; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .links button { min-height: 44px; padding: 0 12px; }
+  .sub {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5cqh 16px;
+    overflow: auto;
+    background: var(--veil, var(--bg));
+  }
+  /* In the middle, or from the top if it's too long to fit */
+  .sub h2 { margin: auto 0 12px; font-size: 26px; }
+  .sub > p { max-width: 420px; margin: 0 0 16px; line-height: 1.5; white-space: pre-line; }
+  .sub .high-scores { width: min(288px, 100%); }
+  .sub > button { flex: none; min-height: 44px; margin-bottom: auto; padding: 0 14px; }
+  @container (max-height: 400px) {
+    .links { bottom: 4px; }
+    .links button, .under button { min-height: 36px; }
+    .under { bottom: 42px; gap: 4px; padding-top: 4px; }
+  }
+  @container (max-width: 340px) {
+    .links { gap: 4px; }
+    .links button { padding: 0 7px; font-size: 14px; }
+  }
+  .start {
+    --fg: #fff;
+    --bg: #16202b;
+    --key: #46525e;
+    --go: #0089b3;
+    --veil: rgba(16, 24, 33, 0.88);
+  }
+  .start, .start * { box-sizing: border-box; }
+  .start canvas { border: 0; }
+  .start button { margin: 0; background-color: var(--key); font-weight: 600; box-shadow: none; }
+  .start .play { background-color: var(--go); }
+  .start button:hover { filter: brightness(1.15); }
+  .start button:focus-visible { outline: 3px solid #8fdcf5; outline-offset: 2px; }
+  .start h1 { margin: 0; color: #fff; }
+  .start h1 svg { width: min(72cqw, 84cqh); }
+  .start h2 { margin-top: auto; }
+  .sub .mode { width: 100%; margin-bottom: 6px; text-align: left; }
+  /* Eight modes, in two rows, or one where there's no height for two */
+  .under .choices { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+  .under .choices .choices { display: contents; }
+  .under .choices button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  @container (max-width: 420px) {
+    .under .choices button { padding: 0 6px; font-size: 13px; }
+  }
+  @container (max-height: 400px) and (min-width: 600px) {
+    .under .choices { grid-template-columns: repeat(8, auto); gap: 4px; }
+    .under .choices button { min-height: 36px; padding: 0 7px; font-size: 13px; }
   }
 }
 `;
