@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.0 - 2026-12-22
 
 - A new start screen, with blocks falling behind it and Play in the middle. It remembers the mode you chose last. High scores, how to play and credits open inside it
 - With a saved game, Play becomes Resume. New Game is under it, and your saved game is kept until you press Play
