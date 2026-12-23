@@ -55,14 +55,23 @@ const readSave = (): typeof V2_SANDBOX_SAVE | null => JSON.parse(localStorage.ge
 describe('run lifecycle', () => {
   let root: ShadowRoot;
 
-  const button = (text: string): HTMLButtonElement => {
-    const match = Array.from(root.querySelectorAll('button')).find((el) => el.textContent === text);
-    if (match === undefined) throw new Error(`no button: ${text}`);
+  const button = (...texts: string[]): HTMLButtonElement => {
+    const match = Array.from(root.querySelectorAll('button')).find((el) => texts.includes(el.textContent));
+    if (match === undefined) throw new Error(`no button: ${texts.join()}`);
+    return match;
+  };
+  // The end of a game has a New Game as well
+  const menuButton = (text: string): HTMLButtonElement => {
+    const match = Array.from(root.querySelectorAll<HTMLButtonElement>('.start button')).find((el) => el.textContent === text);
+    if (match === undefined) throw new Error(`no button on the start screen: ${text}`);
     return match;
   };
   const start = (mode: string): void => {
+    if (button('Play', 'Resume').textContent === 'Resume') {
+      menuButton('New Game').click();
+    }
     button(mode).click();
-    button('New Game').click();
+    button('Play').click();
   };
   const canvas = (): HTMLCanvasElement => root.querySelector('canvas') as HTMLCanvasElement;
 
@@ -84,6 +93,7 @@ describe('run lifecycle', () => {
   });
 
   beforeEach(() => {
+    document.body.replaceChildren(); // the last game saves as it leaves
     localStorage.clear();
     spies.audioCreated = 0;
     spies.hostVolume.clear();
@@ -149,7 +159,7 @@ describe('run lifecycle', () => {
   it('gives Sandbox the board chosen, and goes back to the menu without one', () => {
     start('Sandbox');
     button('← Back').click();
-    expect(button('Sandbox').closest<HTMLElement>('.mode-select-backdrop')?.style.display).toBe('flex');
+    expect(root.querySelector<HTMLElement>('.start')?.hidden).toBe(false);
 
     start('Sandbox');
     const choose = (id: string, value: string): void => { (root.querySelector(id) as HTMLInputElement).value = value; };
@@ -159,7 +169,7 @@ describe('run lifecycle', () => {
     button('Start Game').click();
     button('Home').click();
     expect(readSave()?.settings).toMatchObject({ numRows: 8, numColumns: 12, numBlockTypes: 6, modeId: 'sandbox' });
-    expect(button('Resume Sandbox').style.display).toBe('block');
+    expect(menuButton('Resume').closest<HTMLElement>('.start')?.hidden).toBe(false);
   });
 
   it('shows a mode\'s high scores from the menu, with the public ones if the page has them', async () => {
@@ -169,15 +179,15 @@ describe('run lifecycle', () => {
 
     button('Timed').click();
     button('High Scores').click();
-    await vi.waitFor(() => { expect(root.querySelector('.high-scores-panel')?.textContent).toContain('GMA'); });
+    await vi.waitFor(() => { expect(root.querySelector('.sub')?.textContent).toContain('GMA'); });
     expect(top).toHaveBeenCalledWith('timed');
-    const panel = root.querySelector('.high-scores-panel') as HTMLElement;
-    expect(panel.textContent).toContain('Timed High Scores');
+    const panel = root.querySelector('.sub') as HTMLElement;
+    expect(panel.textContent).toContain('Timed');
     button('Mine').click();
     expect(panel.textContent).toContain('4321');
 
     button('Back').click();
-    expect(panel.parentElement?.style.display).toBe('none');
+    expect(panel.isConnected).toBe(false);
   });
 
   it('applies the toolbar\'s settings at once and remembers them', () => {
@@ -222,7 +232,7 @@ describe('run lifecycle', () => {
     document.body.replaceChildren(element);
     root = element.shadowRoot as ShadowRoot;
 
-    button('Resume Sandbox').click();
+    button('Resume').click();
     button('Home').click();
 
     const save = readSave();
@@ -243,8 +253,8 @@ describe('run lifecycle', () => {
     setItem.mockRestore();
 
     document.body.appendChild(element);
-    expect(root.querySelectorAll('canvas')).toHaveLength(1);
-    button('Resume Classic').click();
+    expect(root.querySelectorAll('canvas')).toHaveLength(2); // the game, and what moves behind the start screen
+    button('Resume').click();
     button('Home').click();
     expect(readSave()?.settings.modeId).toBe('classic');
   });
