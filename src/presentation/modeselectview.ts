@@ -1,174 +1,121 @@
 import type { ModeInfo } from '@/core/modes/mode';
+import { loadStored, saveStored } from '@/core/storage';
+import { makeBlocks } from '@/presentation/backdrop';
+import { el } from '@/presentation/dom';
+import { LOGO } from '@/presentation/logo';
+import { StartScreen, choose, type Content } from '@/presentation/start';
 
 type ModeSelectListener = (modeId: string) => void;
+/** Makes the scores to show for a mode */
+type HighScoresSource = (modeId: string) => HTMLElement;
 
+const MODE_KEY = 'b4g_mode_v1';
+
+const link = (text: string, href: string): HTMLAnchorElement => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+
+/** The start screen, where a mode is chosen */
 class ModeSelectView {
   readonly container: HTMLDivElement;
-  private selectedModeId: string = 'classic';
-  private readonly toggleButtons: HTMLButtonElement[] = [];
-  private readonly toggleRow: HTMLDivElement;
+  private modes: readonly ModeInfo[] = [];
+  private selectedModeId = 'classic';
+  private readonly choices = el('div', { className: 'choices' });
+  private readonly start: StartScreen;
   private listener: ModeSelectListener | null = null;
-  private highScoresListener: ModeSelectListener | null = null;
-  private readonly highScoresBtn: HTMLButtonElement;
-  private readonly competitiveModeIds = new Set<string>();
+  private highScoresSource: HighScoresSource | null = null;
   private resumeListener: (() => void) | null = null;
-  private readonly resumeBtn: HTMLButtonElement;
+  private resumable = false;
 
   constructor () {
-    this.container = document.createElement('div');
-    this.container.className = 'mode-select-backdrop';
-
-    const panel = document.createElement('div');
-    panel.className = 'mode-select-panel';
-
-    const title = document.createElement('h1');
-    title.className = 'mode-select-title';
-    title.textContent = 'Blocks4Gina';
-
-    this.toggleRow = document.createElement('div');
-    this.toggleRow.className = 'mode-toggles';
-
-    const playBtn = document.createElement('button');
-    playBtn.className = 'mode-play-btn';
-    playBtn.textContent = 'New Game';
-    playBtn.addEventListener('click', () => {
-      if (this.listener) {
-        this.listener(this.selectedModeId);
+    this.start = new StartScreen({
+      name: 'Blocks4Gina',
+      logo: LOGO,
+      backdrop: makeBlocks(),
+      choices: this.choices,
+      onPlay: () => {
+        saveStored(MODE_KEY, this.selectedModeId);
+        this.listener?.(this.selectedModeId);
+      },
+      onResume: () => { this.resumeListener?.(); },
+      pages: {
+        'High Scores': () => this.highScores(),
+        'How to Play': () => this.help(),
+        Credits: () => this.credits()
       }
     });
-
-    this.resumeBtn = document.createElement('button');
-    this.resumeBtn.className = 'mode-resume-btn';
-    this.resumeBtn.textContent = 'Resume';
-    this.resumeBtn.style.display = 'none';
-    this.resumeBtn.addEventListener('click', () => {
-      if (this.resumeListener) {
-        this.resumeListener();
+    this.container = this.start.element;
+    this.container.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        this.start.back();
       }
     });
-
-    this.highScoresBtn = document.createElement('button');
-    this.highScoresBtn.className = 'mode-scores-btn';
-    this.highScoresBtn.textContent = 'High Scores';
-    this.highScoresBtn.addEventListener('click', () => {
-      this.highScoresListener?.(this.selectedModeId);
-    });
-
-    const credits = this.createCredits();
-
-    const playSection = document.createElement('div');
-    playSection.className = 'mode-select-section';
-    playSection.appendChild(this.resumeBtn);
-    playSection.appendChild(playBtn);
-    playSection.appendChild(this.highScoresBtn);
-
-    const modeSection = document.createElement('div');
-    modeSection.className = 'mode-select-section';
-    modeSection.appendChild(this.toggleRow);
-
-    const creditsSection = document.createElement('div');
-    creditsSection.className = 'mode-select-section';
-    creditsSection.appendChild(credits);
-
-    panel.appendChild(title);
-    panel.appendChild(playSection);
-    panel.appendChild(modeSection);
-    panel.appendChild(creditsSection);
-    this.container.appendChild(panel);
   }
 
   setModes (modes: readonly ModeInfo[]): void {
-    this.toggleRow.innerHTML = '';
-    this.toggleButtons.length = 0;
-    this.competitiveModeIds.clear();
-    for (const mode of modes) {
-      const btn = this.createModeToggle(mode);
-      if (mode.competitive) {
-        this.competitiveModeIds.add(mode.id);
-      }
-      if (mode.implemented) {
-        this.toggleButtons.push(btn);
-      } else {
-        btn.disabled = true;
-      }
-      this.toggleRow.appendChild(btn);
-    }
-    if (!this.toggleButtons.some(b => b.dataset.modeId === this.selectedModeId)) {
-      this.selectedModeId = this.toggleButtons[0]?.dataset.modeId ?? 'classic';
-    }
-    this.updateSelection();
+    this.modes = modes.filter(({ implemented }) => implemented);
+    const saved = loadStored(MODE_KEY);
+    this.selectedModeId = (this.modes.find(({ id }) => id === saved) ?? this.modes[0]).id;
+    this.choices.replaceChildren(choose('Mode', this.modes.map(({ id, name }) => [id, name] as const), this.selectedModeId, (id) => {
+      this.selectedModeId = id;
+    }));
   }
 
   setVisible (onoff: boolean): void {
-    this.container.style.display = onoff ? 'flex' : 'none';
+    if (onoff) {
+      this.start.show(this.resumable);
+      this.start.focus();
+    } else {
+      this.start.hide();
+    }
+  }
+
+  /** Stops what moves, when the game leaves the page */
+  stop (): void {
+    this.start.stop();
   }
 
   addModeCardClickListener (callback: ModeSelectListener): void {
     this.listener = callback;
   }
 
-  addHighScoresClickListener (callback: ModeSelectListener): void {
-    this.highScoresListener = callback;
+  setHighScoresSource (source: HighScoresSource): void {
+    this.highScoresSource = source;
   }
 
   addResumeClickListener (callback: () => void): void {
     this.resumeListener = callback;
   }
 
-  setResumeVisible (visible: boolean, modeId?: string): void {
-    this.resumeBtn.style.display = visible ? 'block' : 'none';
-    if (modeId) {
-      this.resumeBtn.textContent = `Resume ${modeId.charAt(0).toUpperCase() + modeId.slice(1)}`;
-    } else {
-      this.resumeBtn.textContent = 'Resume';
+  setResumeVisible (visible: boolean): void {
+    this.resumable = visible;
+    if (this.start.shown) {
+      this.setVisible(true);
     }
   }
 
-  private createModeToggle (mode: ModeInfo): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.className = 'mode-toggle';
-    btn.textContent = mode.name;
-    btn.title = mode.description;
-    btn.dataset.modeId = mode.id;
-    btn.addEventListener('click', () => {
-      this.selectedModeId = mode.id;
-      this.updateSelection();
-    });
-    return btn;
-  }
-
-  private updateSelection (): void {
-    // hidden rather than removed, so the buttons below don't move
-    this.highScoresBtn.style.visibility = this.competitiveModeIds.has(this.selectedModeId) ? '' : 'hidden';
-    for (const btn of this.toggleButtons) {
-      btn.classList.toggle('selected', btn.dataset.modeId === this.selectedModeId);
+  private highScores (): Content {
+    const mode = this.modes.find(({ id }) => id === this.selectedModeId);
+    if (mode === undefined || !mode.competitive || this.highScoresSource === null) {
+      return [`${mode?.name ?? 'This mode'} doesn’t keep high scores.`];
     }
+    return [mode.name, this.highScoresSource(mode.id)];
   }
 
-  private createCredits (): HTMLDivElement {
-    const credits = document.createElement('div');
-    credits.className = 'credits-grid';
-    credits.innerHTML = `
-    <section class="credits-card">
-      <h2>Source</h2>
-      <p>Blocks4Gina by Dave Bulkin</p>
-      <p>Released under <a href="https://github.com/dbulk/blocks-for-gina/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p>
-      <p><a href="https://dave.bulkin.net" target="_blank" rel="noopener noreferrer">dave.bulkin.net</a></p>
-      <p><a href="https://github.com/dbulk/blocks-for-gina" target="_blank" rel="noopener noreferrer">github.com/dbulk/blocks-for-gina</a></p>
-    </section>
-    <section class="credits-card">
-      <h2>Music</h2>
-      <p>Permafrost by Scott Buckley</p>
-      <p>Released under CC-BY 4.0</p>
-      <p><a href="https://www.scottbuckley.com.au" target="_blank" rel="noopener noreferrer">www.scottbuckley.com.au</a></p>
-    </section>
-    <section class="credits-card">
-      <h2>Inspiration</h2>
-      <p>Gina Mason</p>
-      <p><a href="https://ginamason.net" target="_blank" rel="noopener noreferrer">ginamason.net</a></p>
-    </section>
-    `;
-    return credits;
+  private help (): Content {
+    return [
+      'Click a group of blocks of the same color to pop it. The bigger the group, the more it scores.',
+      ...this.modes.map(({ name, description }) => el('p', { className: 'mode' }, el('b', {}, name), ` ${description}`))
+    ];
+  }
+
+  private credits (): Content {
+    return [
+      el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'), '\nReleased under the ',
+        link('MIT license', 'https://github.com/dbulk/blocks-for-gina/blob/main/LICENSE'), '\n',
+        link('github.com/dbulk/blocks-for-gina', 'https://github.com/dbulk/blocks-for-gina')),
+      el('p', {}, 'Music: Permafrost by ', link('Scott Buckley', 'https://www.scottbuckley.com.au'), ', released under CC-BY 4.0'),
+      el('p', {}, 'Inspired by ', link('Gina Mason', 'https://ginamason.net')),
+      'Logo lettering from Rubik Mono One by Hubert and Fischer'
+    ];
   }
 }
 

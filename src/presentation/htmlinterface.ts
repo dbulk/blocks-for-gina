@@ -5,7 +5,6 @@ import GameOverOverlayView, { type RunSummary } from '@/presentation/gameoverove
 import ModeSelectView from '@/presentation/modeselectview';
 import SandboxSetupView, { type SandboxConfig } from '@/presentation/sandboxsetupview';
 import OverlayManager, { type SessionUIState } from '@/presentation/overlaymanager';
-import HighScoresOverlayView from '@/presentation/highscoresoverlayview';
 import HighScoreView from '@/presentation/highscoreview';
 import type { HighScoreEntry } from '@/persistence/highscores';
 import type { Scores } from '@/persistence/publicscores';
@@ -22,11 +21,10 @@ class HTMLInterface {
   private readonly gameOverOverlay: GameOverOverlayView;
   private readonly modeSelectView: ModeSelectView;
   private readonly sandboxSetupView: SandboxSetupView;
-  private readonly highScoresView: HighScoresOverlayView;
-  private readonly host: Element;
+  private readonly host: HTMLElement;
 
   constructor (root: ShadowRoot) {
-    this.host = root.host;
+    this.host = root.host as HTMLElement;
     root.appendChild(createStyleElement());
     const topDiv = document.createElement('div');
     root.appendChild(topDiv);
@@ -64,14 +62,11 @@ class HTMLInterface {
     this.gameOverOverlay = new GameOverOverlayView();
     this.modeSelectView = new ModeSelectView();
     this.sandboxSetupView = new SandboxSetupView();
-    this.highScoresView = new HighScoresOverlayView();
-    this.highScoresView.addBackListener(() => { this.setSessionUIState('modeSelect'); });
 
     div.appendChild(this.scoreDisplay.div);
     this.playfield.appendChild(this.canvas);
     this.overlayManager.register('modeSelect', this.modeSelectView);
     this.overlayManager.register('sandboxSetup', this.sandboxSetupView);
-    this.overlayManager.register('highScores', this.highScoresView);
     this.overlayManager.register('gameOver', this.gameOverOverlay);
     this.playfield.appendChild(this.overlayLayer);
     div.appendChild(this.playfield);
@@ -91,8 +86,13 @@ class HTMLInterface {
     this.modeSelectView.addResumeClickListener(callback);
   }
 
-  setResumeVisible (visible: boolean, modeId?: string): void {
-    this.modeSelectView.setResumeVisible(visible, modeId);
+  setResumeVisible (visible: boolean): void {
+    this.modeSelectView.setResumeVisible(visible);
+  }
+
+  /** Stops what moves by itself, when the game leaves the page */
+  stop (): void {
+    this.modeSelectView.stop();
   }
 
   addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
@@ -103,17 +103,16 @@ class HTMLInterface {
     this.gameOverOverlay.setSummary(summary);
   }
 
-  addHighScoresListener (callback: (modeId: string) => void): void {
-    this.modeSelectView.addHighScoresClickListener(callback);
-  }
-
-  showHighScores (mode: ModeInfo, mine: HighScoreEntry[], scores?: Scores): void {
-    const view = new HighScoreView({ mine, place: -1, board: mode.id });
-    this.highScoresView.show(mode.name, view);
-    this.setSessionUIState('highScores');
-    if (scores !== undefined) {
-      void view.connect(scores);
-    }
+  /** Where the start screen gets a mode's scores from */
+  setHighScoresSource (source: (modeId: string) => { mine: HighScoreEntry[], scores?: Scores }): void {
+    this.modeSelectView.setHighScoresSource((modeId) => {
+      const { mine, scores } = source(modeId);
+      const view = new HighScoreView({ mine, place: -1, board: modeId });
+      if (scores !== undefined) {
+        void view.connect(scores);
+      }
+      return view.element;
+    });
   }
 
   private modeSelectShownListeners: Array<() => void> = [];
@@ -136,8 +135,10 @@ class HTMLInterface {
 
   setSessionUIState (state: SessionUIState): void {
     this.overlayManager.setState(state);
-    const showSplash = state === 'modeSelect' || state === 'sandboxSetup' || state === 'highScores';
+    const showSplash = state === 'modeSelect' || state === 'sandboxSetup';
     this.canvas.style.display = showSplash ? 'none' : 'block';
+
+    this.host.style.overflow = showSplash ? 'hidden' : ''; // the menus fill the box, and scroll by themselves
 
     const showHudAndControls = !showSplash;
     this.ui.setVisibility(showHudAndControls);

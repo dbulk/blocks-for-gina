@@ -63,6 +63,7 @@ class Blocks4Gina extends HTMLElement {
     const canvas = page.canvas;
     const ui = page.ui;
     this.ui = ui;
+    signal.addEventListener('abort', () => { page.stop(); });
     this.showAudioToggles();
     page.setAvailableModes(GAME_MODES);
     const prefs = new UserPreferences();
@@ -89,9 +90,7 @@ class Blocks4Gina extends HTMLElement {
     const audioController = this.audioController;
 
     const refreshResumeButton = (): void => {
-      const savedModeId = sessionStorage.getSavedModeId();
-      const hasSave = sessionStorage.hasSavedGame();
-      page.setResumeVisible(hasSave, savedModeId ?? undefined);
+      page.setResumeVisible(sessionStorage.hasSavedGame());
     };
 
     refreshResumeButton();
@@ -144,9 +143,7 @@ class Blocks4Gina extends HTMLElement {
       }
     });
 
-    page.addHighScoresListener((modeId: string) => {
-      page.showHighScores(getMode(modeId), new LocalHighScores().getTopEntries(modeId), this.scores);
-    });
+    page.setHighScoresSource((modeId) => ({ mine: new LocalHighScores().getTopEntries(modeId), scores: this.scores }));
 
     page.addSandboxStartListener((config) => {
       startRun({ modeId: customModeId, setup: { ...config } });
