@@ -18,6 +18,7 @@ Nothing outside `src/core/modes/` should compare mode ids. If other code needs t
 | `setup` | `'standard'` | `'custom'` opens the board setup screen first |
 | `isOver(state, hasMoreMoves)` | no moves left | End rule |
 | `isResumable(saved)` | always | Whether a saved run can be offered for resume |
+| `keptOnUndo` | none | Fields of the mode's saved state that undo leaves alone |
 | `hudMetrics(state)` | elapsed time | Metrics besides mode, blocks and score |
 | `summary` | "Game Over" | Title, move format, hidden cards |
 | `createBehavior(context)` | plain popping | Per-run logic |
@@ -33,9 +34,14 @@ Extend `DefaultBehavior` when a mode does more than pop blocks. A new instance i
 - `finishEnding()`: the player is leaving a run that is over. Complete at once anything `onEnding()` was still playing out, such as a bonus.
 - `isMidTurn()`: return `true` while the last move is still playing out. Undo waits until it is done.
 
-Call `context.reportAutoPop(size)` when the mode pops blocks by itself, and pass `recordUndo: false` so undo reverses the whole turn.
-Undo never gives back time or Precision strikes, and a finished run cannot be undone.
-State that must survive save and undo belongs in `src/core/gamemoderuntime.ts`, not in the behavior.
+Call `context.reportAutoPop()` when the mode pops blocks by itself, so the run plays the pop sound, and pass `recordUndo: false` so undo reverses the whole turn.
+Undo never gives back time or the fields in `keptOnUndo`, and a finished run cannot be undone.
+
+## Saved State
+
+State that must survive save and undo belongs in `GameState`, not in the behavior.
+Declare it in the mode's file with `defineModeState` and its initial values, then use `read(gameState)` and `update(gameState, changes)`. `cascade.ts` and `precision.ts` are examples.
+The fields are stored beside the core ones, so start their names with the mode's id and never rename them. A field missing from an older save has its initial value.
 
 ## Adding a Mode
 

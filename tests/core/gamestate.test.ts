@@ -2,20 +2,9 @@ import { describe, expect, it } from 'vitest';
 import GameState from '@/core/gamestate';
 import { seeded } from '@/core/random';
 
-interface TestPayload {
-  griddata: Array<Array<number | null>>
-  score: number
-  serializedGameDuration: number
-}
-
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
   const state = new GameState(seeded(1));
-  const payload: TestPayload = {
-    griddata,
-    score,
-    serializedGameDuration: 0
-  };
-  state.deserialize(payload);
+  state.deserialize({ griddata, score, serializedGameDuration: 0 });
   return state;
 };
 
@@ -267,5 +256,46 @@ describe('GameState', () => {
     expect(state.getBlockID({ row: 1, col: 0 })).toBeNull();
     expect(state.getBlockID({ row: 2, col: 0 })).toBeNull();
     expect(state.getBlockOffset({ row: 0, col: 0 }).y).toBeLessThan(0);
+  });
+
+  describe('state a mode keeps', () => {
+    // fields of no real mode, as GameState must not need to know them
+    const start = (): GameState => {
+      const state = makeStateFromGrid([[1, 2], [1, 2]]);
+      state.modeState = { luck: 7, scars: 0 };
+      return state;
+    };
+    const popFirstColumn = (state: GameState): void => {
+      state.updateSelection({ row: 0, col: 0 });
+      state.doPop();
+      state.updateBlocks();
+    };
+
+    it('is saved beside the other fields and restored', () => {
+      const saved = start().serialize();
+      expect(saved).toMatchObject({ score: 0, luck: 7, scars: 0 });
+
+      const restored = new GameState(seeded(1));
+      restored.deserialize(saved);
+      expect(restored.modeState).toEqual({ luck: 7, scars: 0 });
+    });
+
+    it('is undone and redone, apart from the fields to keep', () => {
+      const state = start();
+      popFirstColumn(state);
+      state.modeState = { luck: 8, scars: 1 };
+
+      state.undo(['scars']);
+      expect(state.modeState).toEqual({ luck: 7, scars: 1 });
+      state.modeState = { ...state.modeState, scars: 2 };
+      state.redo(['scars']);
+      expect(state.modeState).toEqual({ luck: 8, scars: 2 });
+    });
+
+    it('is cleared for a new board', () => {
+      const state = start();
+      state.reset({ numRows: 3, numColumns: 3, numBlockTypes: 3, clusterStrength: 0 });
+      expect(state.modeState).toEqual({});
+    });
   });
 });

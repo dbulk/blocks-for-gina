@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGameRun, runFrame } from '../fixtures/gamerun';
 import { createState } from '../fixtures/state';
 import type { GameStateSnapshot } from '@/core/gamestate';
+import { cascadeState } from '@/core/modes/cascade';
+import { precisionState } from '@/core/modes/precision';
 
 type Grid = Array<Array<number | null>>;
 
@@ -137,12 +139,12 @@ describe('run rules', () => {
       const game = play('precision', [[1, 2, 3], [1, 2, 3]], { precisionTargetSize: 2 });
       game.click(0, 0);
       game.settle();
-      game.state.setPrecisionTargetSize(5);
+      precisionState.update(game.state, { precisionTargetSize: 5 });
       game.click(0, 0);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
       game.undo();
       expect(game.state.getNumBlocksRemaining()).toBe(6);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
     });
   });
 
@@ -165,6 +167,16 @@ describe('run rules', () => {
       expect(game.state.getBlocksPopped()).toBe(5);
     });
 
+    it('keeps a cascade follow-up when a click that pops nothing lands during the fall', () => {
+      const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+      game.click(0, 0);
+      game.frame();
+      game.click(-1, -1);
+      game.settle();
+      expect(game.state.getBlocksPopped()).toBe(5);
+      expect(cascadeState.read(game.state).cascadeBestChainDepth).toBe(2);
+    });
+
     it('applies the pop before redo state or a save is captured', () => {
       const game = play('classic', TWO_PAIRS);
       game.click(0, 0);
@@ -177,6 +189,25 @@ describe('run rules', () => {
       other.redo();
       expect(other.state.getNumBlocksRemaining()).toBe(2);
     });
+  });
+
+  it('slides blocks into place by itself, then lets the next turn go on', () => {
+    const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+    game.click(0, 0);
+    game.frame();
+    expect(game.state.animating).toBe(true);
+    expect(game.state.getBlockOffset({ row: 1, col: 0 }).x).toBe(1);
+
+    vi.advanceTimersByTime(40);
+    const halfway = game.state.getBlockOffset({ row: 1, col: 0 }).x;
+    expect(halfway).toBeGreaterThan(0);
+    expect(halfway).toBeLessThan(1);
+
+    vi.advanceTimersByTime(200);
+    expect(game.state.animating).toBe(false);
+    expect(game.state.getBlockOffset({ row: 1, col: 0 }).x).toBe(0);
+    game.frame();
+    expect(game.state.getBlocksPopped()).toBe(5);
   });
 
   describe('saving', () => {
@@ -197,6 +228,22 @@ describe('run rules', () => {
       game.run.dispose();
       window.dispatchEvent(new Event('pagehide'));
       expect(game.save).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a cascade follow-up still to come', () => {
+      const game = play('cascade', [[1, 2, 3, 4], [1, 3, 3, 4]]);
+      game.click(0, 0);
+      game.run.save();
+      const saved: GameStateSnapshot = JSON.parse(JSON.stringify(game.save.mock.calls[0][0]));
+      game.settle();
+      game.frame();
+      expect(game.state.getBlocksPopped()).toBe(5);
+
+      const resumed = play('cascade', saved.griddata, saved);
+      resumed.settle();
+      resumed.frame();
+      expect(resumed.state.serialize()).toEqual(game.state.serialize());
+      expect(cascadeState.read(resumed.state).cascadeFollowUpMinSize).toBeNull();
     });
   });
 
@@ -268,9 +315,9 @@ describe('run rules', () => {
       const game = play('precision', [[null, 2, 4], [1, 3, 4], [5, 3, 4]], { precisionTargetSize: 3 });
       game.click(0, 0);
       game.click(1, 0);
-      expect(game.state.getPrecisionStrikes()).toBe(0);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(0);
       game.click(1, 1);
-      expect(game.state.getPrecisionStrikes()).toBe(1);
+      expect(precisionState.read(game.state).precisionStrikes).toBe(1);
     });
   });
 

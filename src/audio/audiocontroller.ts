@@ -14,7 +14,7 @@ interface Output {
  * streamed by an element, because it would take over 100 MB of memory decoded.
  */
 class AudioController {
-  private readonly music = new Audio();
+  private music: HTMLAudioElement;
   private output: Output | undefined;
   private popBuffer: AudioBuffer | undefined;
   private lastPop: AudioBufferSourceNode | undefined;
@@ -23,10 +23,8 @@ class AudioController {
   private inRun: boolean = false;
   private readonly hostVolumes: Partial<Record<Channel, number>> = {};
 
-  constructor (private readonly soundEffectSrc: string, musicSrc: string) {
-    this.music.crossOrigin = 'anonymous'; // Web Audio silences files from another site without it
-    this.music.src = musicSrc;
-    this.music.loop = true;
+  constructor (private readonly soundEffectSrc: string, private readonly musicSrc: string) {
+    this.music = this.createMusic('auto');
   }
 
   /** From 0 to 1, or undefined to hand the channel back to the player's toggle */
@@ -42,6 +40,17 @@ class AudioController {
   pauseMusic (): void {
     this.inRun = false;
     this.update();
+  }
+
+  /** Stops everything and lets go of the browser's audio, for when the game leaves the page. The next run starts it again. */
+  close (): void {
+    if (this.output === undefined) {
+      return;
+    }
+    this.pauseMusic();
+    this.output.context.close().catch(() => { });
+    this.output = undefined;
+    this.music = this.createMusic('none'); // the old one can't be played through another context
   }
 
   /**
@@ -69,6 +78,15 @@ class AudioController {
     this.lastPop = new AudioBufferSourceNode(this.output.context, { buffer: this.popBuffer });
     this.lastPop.connect(this.output.gains.effects);
     this.lastPop.start();
+  }
+
+  private createMusic (preload: 'auto' | 'none'): HTMLAudioElement {
+    const music = new Audio();
+    music.preload = preload;
+    music.crossOrigin = 'anonymous'; // Web Audio silences files from another site without it
+    music.src = this.musicSrc;
+    music.loop = true;
+    return music;
   }
 
   private createOutput (): Output {

@@ -1,16 +1,14 @@
 import GameRun from '@/run/gamerun';
-import GameEventBus from '@/events/eventbus';
 import { createRunContext } from './runcontext';
 import { createState } from './state';
 import type { GameStateSnapshot } from '@/core/gamestate';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 import { seeded } from '@/core/random';
 
 interface GameRunOptions {
   modeId?: string
   setup?: Partial<RunSetup>
   savedState?: GameStateSnapshot
-  bus?: GameEventBus
   renderer?: object
   ui?: object
   page?: object
@@ -70,7 +68,6 @@ const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HT
   };
   let tick = noop;
   const deps = {
-    eventBus: options.bus ?? new GameEventBus(),
     gameLoopManager: { start: (callback: () => void) => { tick = callback; }, stop: noop },
     sessionStorage: { save: noop, load: () => null, clear: noop },
     audioController: { applySettings: noop, playSoundEffect: noop, pauseMusic: noop },
@@ -81,7 +78,7 @@ const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HT
     ...options.deps
   };
 
-  const runContext = createRunContext(options.modeId ?? 'classic', 'modeSelect', options.setup);
+  const runContext = createRunContext(options.modeId ?? 'classic', options.setup);
   const run = new GameRun(renderer as never, runContext, prefs as never, page as never, deps as never);
   ticks.set(run, () => { tick(); });
   return { run, canvas };

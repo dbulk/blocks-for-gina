@@ -1,23 +1,14 @@
-import {
-  createModeRuntimeState,
-  getPrecisionHitMultiplier,
-  readModeRuntimeState,
-  recordCascadeWave,
-  recordPrecisionExactHit,
-  recordPrecisionMiss,
-  setPrecisionTargetSize,
-  startCascadeTurn,
-  type ModeRuntimeState
-} from '@/core/gamemoderuntime';
-
 import Board, { findClusterAt, findClusters, type Coordinate, type GravityDirection, type GridData, type Offset } from '@/core/board';
 import type { Random } from '@/core/random';
 import RunClock from '@/core/runclock';
 import UndoHistory from '@/core/undohistory';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
-/** The stored form of a run in progress. Field names are part of the saved session format. */
-interface GameStateSnapshot extends Partial<ModeRuntimeState> {
+/** Fields a mode keeps for itself. Only the mode knows what they are; see defineModeState. */
+type ModeState = Readonly<Record<string, unknown>>;
+
+/** The stored form of a run in progress, with the mode's own fields beside these. Field names are part of the saved session format. */
+interface GameStateSnapshot extends ModeState {
   griddata: GridData
   score: number
   serializedGameDuration: number
@@ -37,14 +28,15 @@ const NOWHERE: Coordinate = { row: -1, col: -1 };
 
 const isEqual = (a: Coordinate, b: Coordinate): boolean => a.row === b.row && a.col === b.col;
 
-/** Everything about a run in progress: board, selection, score, stats, clock, undo and mode counters. */
+/** Everything about a run in progress: board, selection, score, stats, clock, undo and the mode's own state. */
 class GameState {
   popList: Coordinate[] = [];
   blocksDirty = true;
+  /** Saved and undone with the board. Replaced rather than changed, as undo keeps the old ones. */
+  modeState: ModeState = {};
   private readonly board: Board;
   private readonly clock = new RunClock();
   private readonly history = new UndoHistory<GameStateSnapshot>();
-  private modeRuntime: ModeRuntimeState = createModeRuntimeState();
   private score: number = 0;
   private totalMoves: number = 0;
   private largestCluster: number = 0;
@@ -71,7 +63,7 @@ class GameState {
     this.handleBoardReplaced();
     this.clock.setElapsedMs(0);
     this.history.clear();
-    this.modeRuntime = createModeRuntimeState();
+    this.modeState = {};
     this.score = 0;
     this.totalMoves = 0;
     this.largestCluster = 0;
@@ -129,54 +121,6 @@ class GameState {
   getAvailableClusterSizes (): number[] {
     const sizes = new Set(this.getClusters().map((cluster) => cluster.length));
     return Array.from(sizes).sort((a, b) => a - b);
-  }
-
-  getCascadeCurrentChainDepth (): number {
-    return this.modeRuntime.cascadeCurrentChainDepth;
-  }
-
-  getCascadeBestChainDepth (): number {
-    return this.modeRuntime.cascadeBestChainDepth;
-  }
-
-  getCascadeComboBonus (): number {
-    return this.modeRuntime.cascadeComboBonus;
-  }
-
-  getPrecisionTargetSize (): number {
-    return this.modeRuntime.precisionTargetSize;
-  }
-
-  getPrecisionStrikes (): number {
-    return this.modeRuntime.precisionStrikes;
-  }
-
-  getPrecisionStreak (): number {
-    return this.modeRuntime.precisionStreak;
-  }
-
-  startCascadeTurn (): void {
-    this.modeRuntime = startCascadeTurn(this.modeRuntime);
-  }
-
-  recordCascadeWave (clusterSize: number, scoreMultiplier: number): void {
-    this.modeRuntime = recordCascadeWave(this.modeRuntime, clusterSize, scoreMultiplier, this.computeScore.bind(this));
-  }
-
-  setPrecisionTargetSize (size: number): void {
-    this.modeRuntime = setPrecisionTargetSize(this.modeRuntime, size);
-  }
-
-  recordPrecisionMiss (): void {
-    this.modeRuntime = recordPrecisionMiss(this.modeRuntime);
-  }
-
-  getPrecisionHitMultiplier (): number {
-    return getPrecisionHitMultiplier(this.modeRuntime);
-  }
-
-  recordPrecisionExactHit (): void {
-    this.modeRuntime = recordPrecisionExactHit(this.modeRuntime);
   }
 
   getPlayedDurationSeconds (): number {
@@ -300,19 +244,20 @@ class GameState {
     return this.history.canRedo;
   }
 
-  undo (): void {
+  /** Goes back a step. Time spent is never given back, nor are the mode's fields named in keep. */
+  undo (keep: readonly string[] = []): void {
     this.updateBlocks();
     const state = this.history.undo(this.serialize());
     if (state !== undefined) {
-      this.travelTo(state);
+      this.travelTo(state, keep);
     }
   }
 
-  redo (): void {
+  redo (keep: readonly string[] = []): void {
     this.updateBlocks();
     const state = this.history.redo(this.serialize());
     if (state !== undefined) {
-      this.travelTo(state);
+      this.travelTo(state, keep);
     }
   }
 
@@ -322,32 +267,32 @@ class GameState {
 
   serialize (): GameStateSnapshot {
     return {
+      ...this.modeState,
       griddata: this.board.toGrid(),
       score: this.score,
       serializedGameDuration: this.clock.getElapsedMs(),
       totalMoves: this.totalMoves,
       largestCluster: this.largestCluster,
-      blocksPopped: this.blocksPopped,
-      ...this.modeRuntime
+      blocksPopped: this.blocksPopped
     };
   }
 
   deserialize (payload: GameStateSnapshot): void {
-    this.board.load(payload.griddata);
+    const { griddata, score, serializedGameDuration, totalMoves, largestCluster, blocksPopped, ...modeState } = payload;
+    this.board.load(griddata);
     this.handleBoardReplaced();
-    this.clock.setElapsedMs(payload.serializedGameDuration ?? 0);
-    this.modeRuntime = readModeRuntimeState(payload);
-    this.score = payload.score;
-    this.totalMoves = payload.totalMoves ?? 0;
-    this.largestCluster = payload.largestCluster ?? 0;
-    this.blocksPopped = payload.blocksPopped ?? 0;
+    this.clock.setElapsedMs(serializedGameDuration ?? 0);
+    this.score = score;
+    this.totalMoves = totalMoves ?? 0;
+    this.largestCluster = largestCluster ?? 0;
+    this.blocksPopped = blocksPopped ?? 0;
+    this.modeState = modeState;
   }
 
-  /** Goes to another point in the undo history. Time spent and strikes taken are never given back. */
-  private travelTo (state: GameStateSnapshot): void {
+  private travelTo (state: GameStateSnapshot, keep: readonly string[]): void {
     const elapsedMs = this.clock.getElapsedMs();
-    const { precisionStrikes } = this.modeRuntime;
-    this.deserialize({ ...state, serializedGameDuration: elapsedMs, precisionStrikes });
+    const kept = Object.fromEntries(Object.entries(this.modeState).filter(([field]) => keep.includes(field)));
+    this.deserialize({ ...state, ...kept, serializedGameDuration: elapsedMs });
   }
 
   private handleBoardReplaced (): void {
@@ -365,4 +310,4 @@ class GameState {
 }
 
 export default GameState;
-export type { GameStateSnapshot };
+export type { GameStateSnapshot, ModeState };

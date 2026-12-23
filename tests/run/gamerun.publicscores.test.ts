@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
 const scores = { start: vi.fn(), top: vi.fn(), submit: vi.fn() };
 
@@ -25,7 +25,7 @@ const finish = (modeId: string, setup?: Partial<RunSetup>): unknown => {
   runFrame(run);
   run.dispose();
   expect(setGameOverSummary).toHaveBeenCalledOnce();
-  return setGameOverSummary.mock.calls[0][11];
+  return setGameOverSummary.mock.calls[0][0].publicBoard;
 };
 
 describe('public scores in a run', () => {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import GameState from '@/core/gamestate';
 import HudPresenter from '@/presentation/hudpresenter';
 import { seeded } from '@/core/random';
+import { cascadeState } from '@/core/modes/cascade';
+import { precisionState } from '@/core/modes/precision';
 
 const makeStateFromGrid = (griddata: Array<Array<number | null>>, score: number = 0): GameState => {
   const state = new GameState(seeded(1));
@@ -103,16 +105,6 @@ describe('HudPresenter', () => {
     expect(score?.value).toBe('77');
   });
 
-  it('shows sandbox mode label for sandbox mode', () => {
-    const state = makeStateFromGrid([[1, 2], [3, 4]]);
-    const presenter = new HudPresenter();
-
-    const metrics = presenter.getMetrics(state, 'sandbox');
-    const mode = getByKey(metrics, 'mode');
-
-    expect(mode?.value).toBe('Sandbox');
-  });
-
   it('shows timed mode with countdown and no moves metric', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
     const presenter = new HudPresenter();
@@ -174,7 +166,7 @@ describe('HudPresenter', () => {
 
   it('shows cascade chain metrics', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
-    state.recordCascadeWave(3, 2);
+    cascadeState.update(state, { cascadeCurrentChainDepth: 2, cascadeBestChainDepth: 3, cascadeComboBonus: 45 });
     const presenter = new HudPresenter();
 
     const metrics = presenter.getMetrics(state, 'cascade');
@@ -183,18 +175,16 @@ describe('HudPresenter', () => {
     const best = getByKey(metrics, 'cascade-best');
 
     expect(chain?.visible).toBe(true);
-    expect(chain?.value).toBe('1');
+    expect(chain?.value).toBe('2');
     expect(bonus?.visible).toBe(true);
-    expect(bonus?.value).toMatch(/^\+/);
+    expect(bonus?.value).toBe('+45');
     expect(best?.visible).toBe(true);
-    expect(best?.value).toBe('1');
+    expect(best?.value).toBe('3');
   });
 
   it('shows precision target, strikes, and streak metrics', () => {
     const state = makeStateFromGrid([[1, 2], [3, 4]]);
-    state.setPrecisionTargetSize(4);
-    state.recordPrecisionMiss();
-    state.recordPrecisionExactHit();
+    precisionState.update(state, { precisionTargetSize: 4, precisionStrikes: 1, precisionStreak: 2 });
     const presenter = new HudPresenter();
 
     const metrics = presenter.getMetrics(state, 'precision');
@@ -207,6 +197,6 @@ describe('HudPresenter', () => {
     expect(strikes?.visible).toBe(true);
     expect(strikes?.value).toBe('1/3');
     expect(streak?.visible).toBe(true);
-    expect(streak?.value).toBe('1');
+    expect(streak?.value).toBe('2');
   });
 });

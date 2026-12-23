@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import GameEventBus from '@/events/eventbus';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
 import { createGameRun, createState, dispatchPointerUp, runFrame } from '../fixtures/gamerun';
-import type { GameStartedEvent } from '@/events/events';
+import { precisionState } from '@/core/modes/precision';
 
 const CUSTOM_SETUP = { numRows: 7, numColumns: 15, numBlockTypes: 3, clusterStrength: 0.4 };
 
@@ -14,40 +13,25 @@ describe('run setup', () => {
     expect(Object.isFrozen(STANDARD_RUN_SETUP)).toBe(true);
   });
 
-  it('builds the board and gameStarted payload from the run context', () => {
-    const bus = new GameEventBus();
-    const started: GameStartedEvent[] = [];
-    bus.on('gameStarted', (event) => { started.push(event); });
+  it('builds the board from the run context', () => {
+    const { run } = createGameRun({ modeId: 'sandbox', setup: CUSTOM_SETUP });
 
-    const { run } = createGameRun({ modeId: 'sandbox', setup: CUSTOM_SETUP, bus });
-
+    const { griddata } = run.gameState.serialize();
+    expect(griddata).toHaveLength(7);
+    expect(griddata[0]).toHaveLength(15);
     expect(run.gameState.getNumBlocksRemaining()).toBe(7 * 15);
-    expect(started).toHaveLength(1);
-    expect(started[0]).toMatchObject({
-      rows: 7,
-      columns: 15,
-      blockTypes: 3,
-      modeId: 'sandbox',
-      runContext: { modeId: 'sandbox', source: 'modeSelect', setup: CUSTOM_SETUP }
-    });
   });
 
-  it('restores saved state and starts exactly once', () => {
-    const bus = new GameEventBus();
-    const started = vi.fn();
-    bus.on('gameStarted', started);
-
+  it('restores saved state', () => {
     const { run } = createGameRun({
       modeId: 'precision',
       setup: { numRows: 2, numColumns: 2 },
-      savedState: createState([[1, 1], [2, 3]], { score: 45, totalMoves: 4, precisionStrikes: 2, precisionTargetSize: 2 }),
-      bus
+      savedState: createState([[1, 1], [2, 3]], { score: 45, totalMoves: 4, precisionStrikes: 2, precisionTargetSize: 2 })
     });
 
-    expect(started).toHaveBeenCalledOnce();
     expect(run.gameState.getScore()).toBe(45);
     expect(run.gameState.getTotalMoves()).toBe(4);
-    expect(run.gameState.getPrecisionStrikes()).toBe(2);
+    expect(precisionState.read(run.gameState).precisionStrikes).toBe(2);
     expect(run.gameState.getNumBlocksRemaining()).toBe(4);
   });
 

@@ -1,7 +1,7 @@
 import type GameState from '@/core/gamestate';
 import type { GameStateSnapshot } from '@/core/gamestate';
 import type { HudMetric } from '@/core/hudmetric';
-import type { RunSetup } from '@/events/events';
+import type { RunSetup } from '@/core/runcontext';
 
 /** What menus need to know about a mode. */
 interface ModeInfo {
@@ -22,8 +22,8 @@ interface ModeSummary {
 interface BehaviorContext {
   gameState: GameState
   setup: Readonly<RunSetup>
-  /** Reports blocks the mode popped on its own, rather than in answer to a click. */
-  reportAutoPop: (clusterSize: number) => void
+  /** Tells the run the mode popped blocks on its own, rather than in answer to a click. */
+  reportAutoPop: () => void
 }
 
 /** Per-run mode logic. A new one is created for every run, so it can hold run state. */
@@ -47,6 +47,8 @@ interface GameMode extends ModeInfo {
   /** Custom modes ask the player for a board before starting. */
   setup: 'standard' | 'custom'
   isOver: (gameState: GameState, hasMoreMoves: boolean) => boolean
+  /** Fields of the mode's state that undo and redo leave as they are. */
+  keptOnUndo: readonly string[]
   isResumable: (saved: GameStateSnapshot) => boolean
   /** Metrics shown in addition to mode, blocks and score. */
   hudMetrics: (gameState: GameState) => HudMetric[]

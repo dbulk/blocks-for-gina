@@ -11,7 +11,7 @@ import LocalHighScores from '@/persistence/highscores';
 import type { Scores } from '@/persistence/publicscores';
 import SessionStorage from '@/persistence/sessionstorage';
 import type { GameStateSnapshot } from '@/core/gamestate';
-import type { RunContext } from '@/events/events';
+import type { RunContext } from '@/core/runcontext';
 
 const SOUND_EFFECT_SRC = new URL('../assets/audio/pop.wav', import.meta.url).href;
 const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
@@ -27,6 +27,9 @@ class Blocks4Gina extends HTMLElement {
 
   private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
   private ui: HTMLInterface['ui'] | undefined;
+  private activeRun: GameRun | undefined;
+  /** Aborted when the game leaves the page, to detach it from everything outside its own box */
+  private connection: AbortController | undefined;
 
   /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it */
   attributeChangedCallback (name: string, _old: string | null, value: string | null): void {
@@ -42,8 +45,20 @@ class Blocks4Gina extends HTMLElement {
     this.ui?.setAudioTogglesHidden(this.audioController.hasHostVolume('music'), this.audioController.hasHostVolume('effects'));
   }
 
+  /** Saves an unfinished run, so a game put back on the page offers to resume it */
+  disconnectedCallback (): void {
+    this.connection?.abort();
+    this.activeRun?.leave();
+    this.activeRun = undefined;
+    this.audioController.close();
+  }
+
   connectedCallback (): void {
-    const shadow = this.attachShadow({ mode: 'open' });
+    this.connection = new AbortController();
+    const { signal } = this.connection;
+    // Put back on a page, it starts over from the menu
+    const shadow = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
+    shadow.replaceChildren();
     const page = new HTMLInterface(shadow);
     const canvas = page.canvas;
     const ui = page.ui;
@@ -58,11 +73,13 @@ class Blocks4Gina extends HTMLElement {
       renderer.adjustCanvasSize(page.getCanvasSizeConstraints());
       page.resize();
     };
-    window.addEventListener('resize', resizeLayout);
-    window.visualViewport?.addEventListener('resize', resizeLayout);
+    window.addEventListener('resize', resizeLayout, { signal });
+    window.visualViewport?.addEventListener('resize', resizeLayout, { signal });
     // The page around the game can change the size of its box without the window changing
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(resizeLayout).observe(this);
+      const boxObserver = new ResizeObserver(resizeLayout);
+      boxObserver.observe(this);
+      signal.addEventListener('abort', () => { boxObserver.disconnect(); });
     }
     page.addLayoutChangeListener(resizeLayout);
     resizeLayout();
@@ -70,7 +87,6 @@ class Blocks4Gina extends HTMLElement {
 
     const sessionStorage = new SessionStorage();
     const audioController = this.audioController;
-    let activeRun: GameRun | null = null;
 
     const refreshResumeButton = (): void => {
       const savedModeId = sessionStorage.getSavedModeId();
@@ -83,9 +99,9 @@ class Blocks4Gina extends HTMLElement {
     page.addModeSelectShownListener(refreshResumeButton);
 
     const startRun = (runContext: RunContext, savedState?: GameStateSnapshot): void => {
-      activeRun?.dispose();
+      this.activeRun?.dispose();
       page.setSessionUIState('inGame');
-      activeRun = new GameRun(renderer, runContext, prefs, page, {
+      this.activeRun = new GameRun(renderer, runContext, prefs, page, {
         audioController,
         random: seeded(Date.now()),
         sessionStorage,
@@ -104,7 +120,6 @@ class Blocks4Gina extends HTMLElement {
       const { state, settings } = snapshot;
       startRun({
         modeId: settings.modeId ?? 'classic',
-        source: 'resume',
         setup: {
           numRows: state.griddata.length,
           numColumns: state.griddata[0].length,
@@ -125,7 +140,7 @@ class Blocks4Gina extends HTMLElement {
         customModeId = modeId;
         page.setSessionUIState('sandboxSetup');
       } else {
-        startRun({ modeId, source: 'modeSelect', setup: STANDARD_RUN_SETUP });
+        startRun({ modeId, setup: STANDARD_RUN_SETUP });
       }
     });
 
@@ -134,7 +149,7 @@ class Blocks4Gina extends HTMLElement {
     });
 
     page.addSandboxStartListener((config) => {
-      startRun({ modeId: customModeId, source: 'sandboxSetup', setup: { ...config } });
+      startRun({ modeId: customModeId, setup: { ...config } });
     });
 
     page.addSandboxBackListener(() => {

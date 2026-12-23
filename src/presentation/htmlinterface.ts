@@ -1,15 +1,14 @@
-import styleElement from '@/styling/gamestyle';
+import createStyleElement from '@/styling/gamestyle';
 import UINodes from '@/presentation/uinodes';
 import HudView from '@/presentation/scoredisplay';
-import StartOverlayView from '@/presentation/startoverlayview';
-import GameOverOverlayView from '@/presentation/gameoveroverlayview';
+import GameOverOverlayView, { type RunSummary } from '@/presentation/gameoveroverlayview';
 import ModeSelectView from '@/presentation/modeselectview';
 import SandboxSetupView, { type SandboxConfig } from '@/presentation/sandboxsetupview';
 import OverlayManager, { type SessionUIState } from '@/presentation/overlaymanager';
 import HighScoresOverlayView from '@/presentation/highscoresoverlayview';
 import HighScoreView from '@/presentation/highscoreview';
 import type { HighScoreEntry } from '@/persistence/highscores';
-import type { PublicBoard, Scores } from '@/persistence/publicscores';
+import type { Scores } from '@/persistence/publicscores';
 import type { CanvasSizeConstraints } from '@/rendering/renderer';
 import type { ModeInfo } from '@/core/modes/mode';
 
@@ -17,22 +16,18 @@ class HTMLInterface {
   canvas!: HTMLCanvasElement;
   ui: UINodes;
   scoreDisplay: HudView;
-  isvalid = false;
   private readonly playfield: HTMLDivElement;
   private readonly overlayLayer: HTMLDivElement;
   private readonly overlayManager: OverlayManager;
-  private readonly startOverlay: StartOverlayView;
   private readonly gameOverOverlay: GameOverOverlayView;
   private readonly modeSelectView: ModeSelectView;
   private readonly sandboxSetupView: SandboxSetupView;
   private readonly highScoresView: HighScoresOverlayView;
-  private sessionUIState: SessionUIState = 'modeSelect';
   private readonly host: Element;
 
   constructor (root: ShadowRoot) {
     this.host = root.host;
-    root.appendChild(styleElement);
-    this.isvalid = true;
+    root.appendChild(createStyleElement());
     const topDiv = document.createElement('div');
     root.appendChild(topDiv);
 
@@ -66,7 +61,6 @@ class HTMLInterface {
 
     this.ui = new UINodes();
     this.ui.createUI();
-    this.startOverlay = new StartOverlayView();
     this.gameOverOverlay = new GameOverOverlayView();
     this.modeSelectView = new ModeSelectView();
     this.sandboxSetupView = new SandboxSetupView();
@@ -78,7 +72,6 @@ class HTMLInterface {
     this.overlayManager.register('modeSelect', this.modeSelectView);
     this.overlayManager.register('sandboxSetup', this.sandboxSetupView);
     this.overlayManager.register('highScores', this.highScoresView);
-    this.overlayManager.register('start', this.startOverlay);
     this.overlayManager.register('gameOver', this.gameOverOverlay);
     this.playfield.appendChild(this.overlayLayer);
     div.appendChild(this.playfield);
@@ -102,29 +95,12 @@ class HTMLInterface {
     this.modeSelectView.setResumeVisible(visible, modeId);
   }
 
-  addStartClickListener (func: () => void): void {
-    this.startOverlay.addStartClickListener(func);
-  }
-
   addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
     this.gameOverOverlay.addPlayAgainClickListener(func, signal);
   }
 
-  setGameOverSummary (
-    modeId: string,
-    score: number,
-    time: string,
-    blocksPopped: number,
-    blocksRemaining: number,
-    largestCluster: number,
-    totalMoves: number,
-    highScores: HighScoreEntry[],
-    rank: number | null,
-    sandboxBest: HighScoreEntry | null,
-    isNewSandboxBest: boolean,
-    publicBoard?: PublicBoard
-  ): void {
-    this.gameOverOverlay.setSummary(modeId, score, time, blocksPopped, blocksRemaining, largestCluster, totalMoves, highScores, rank, sandboxBest, isNewSandboxBest, publicBoard);
+  setGameOverSummary (summary: RunSummary): void {
+    this.gameOverOverlay.setSummary(summary);
   }
 
   addHighScoresListener (callback: (modeId: string) => void): void {
@@ -138,10 +114,6 @@ class HTMLInterface {
     if (scores !== undefined) {
       void view.connect(scores);
     }
-  }
-
-  hideStartButton (): void {
-    this.setSessionUIState('inGame');
   }
 
   private modeSelectShownListeners: Array<() => void> = [];
@@ -163,9 +135,8 @@ class HTMLInterface {
   }
 
   setSessionUIState (state: SessionUIState): void {
-    this.sessionUIState = state;
     this.overlayManager.setState(state);
-    const showSplash = state === 'modeSelect' || state === 'preGame' || state === 'sandboxSetup' || state === 'highScores';
+    const showSplash = state === 'modeSelect' || state === 'sandboxSetup' || state === 'highScores';
     this.canvas.style.display = showSplash ? 'none' : 'block';
 
     const showHudAndControls = !showSplash;
