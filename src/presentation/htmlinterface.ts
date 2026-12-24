@@ -18,6 +18,8 @@ interface PauseOptions {
   readonly onHome: () => void
 }
 
+const BORDERS = 4; // pixels, of the canvas's two sides together
+
 class HTMLInterface {
   canvas!: HTMLCanvasElement;
   ui: UINodes;
@@ -39,10 +41,7 @@ class HTMLInterface {
     const topDiv = document.createElement('div');
     root.appendChild(topDiv);
 
-    topDiv.style.display = 'flex';
-    topDiv.style.justifyContent = 'center';
-    topDiv.style.alignItems = 'start';
-    topDiv.style.height = '100%';
+    topDiv.className = 'box';
 
     const div = document.createElement('div');
     div.className = 'blocks4Gina';
@@ -53,7 +52,7 @@ class HTMLInterface {
 
     this.playfield = document.createElement('div');
     this.playfield.style.position = 'relative';
-    this.playfield.style.display = 'inline-block';
+    this.playfield.style.margin = '0 auto';
 
     this.canvas = document.createElement('canvas');
     this.canvas.style.border = '2px solid';
@@ -202,20 +201,24 @@ class HTMLInterface {
   }
 
   resize (): void {
-    this.playfield.style.width = `${this.canvas.width}px`;
-    this.playfield.style.height = `${this.canvas.height}px`;
+    const width = `${parseFloat(this.canvas.style.width) + BORDERS}px`;
+    this.playfield.style.width = width;
+    this.playfield.style.height = `${parseFloat(this.canvas.style.height) + BORDERS}px`;
+    // As wide as the board, unless that would wrap them
+    (this.playfield.parentElement as HTMLElement).style.setProperty('--board', width);
   }
 
   /** As big as the game's own box allows, or the window where the box runs past it */
   getCanvasSizeConstraints (): CanvasSizeConstraints {
     const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
     const bottom = Math.min(this.host.getBoundingClientRect().bottom, viewportHeight);
-    const playfieldTop = this.playfield.getBoundingClientRect().top;
     const toolbarHeight = this.ui.getLayoutHeight();
     const container = this.playfield.parentElement as HTMLElement;
-    const { paddingLeft, paddingRight } = getComputedStyle(container);
+    // Where it would be at the top of the box, as it's in the middle when there's height to spare
+    const playfieldTop = this.host.getBoundingClientRect().top + this.playfield.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(container);
     const width = container.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0);
-    const height = bottom - playfieldTop - toolbarHeight - 8;
+    const height = bottom - playfieldTop - toolbarHeight - (parseFloat(paddingBottom) || 0) - BORDERS;
 
     return {
       width,

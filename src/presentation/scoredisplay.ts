@@ -14,10 +14,11 @@ class HudView {
 
   constructor () {
     this.div = document.createElement('div');
+    this.div.className = 'hud';
     this.div.style.display = 'grid';
-    this.div.style.gridTemplateColumns = 'repeat(auto-fit, minmax(88px, 1fr))';
-    this.div.style.gap = '6px';
-    this.div.style.marginBottom = '6px';
+    this.div.style.gridTemplateColumns = 'repeat(auto-fit, minmax(calc(88 * var(--px)), 1fr))';
+    this.div.style.gap = 'calc(6 * var(--px))';
+    this.div.style.marginBottom = 'calc(6 * var(--px))';
   }
 
   setVisibility (onoff: boolean): void {
@@ -69,27 +70,27 @@ class HudView {
     card.style.display = 'flex';
     card.style.flexDirection = 'column';
     card.style.gap = '2px';
-    card.style.padding = '6px 8px';
+    card.style.padding = 'calc(6 * var(--px)) calc(8 * var(--px))';
     card.style.border = '1px solid #0089b3';
-    card.style.borderRadius = '8px';
+    card.style.borderRadius = 'calc(8 * var(--px))';
 
     const label = document.createElement('span');
     label.style.color = '#d5f4ff';
-    label.style.fontSize = '11px';
+    label.style.fontSize = 'calc(11 * var(--px))';
     label.style.lineHeight = '1.2';
     label.style.userSelect = 'none';
 
     const value = document.createElement('span');
     value.style.color = '#fff';
-    value.style.fontSize = 'clamp(18px, 4.6vw, 24px)';
+    value.style.fontSize = 'clamp(calc(18 * var(--px)), 4.6cqw, calc(24 * var(--px)))';
     value.style.lineHeight = '1.1';
     value.style.userSelect = 'none';
 
     const delta = document.createElement('span');
     delta.style.color = '#ccc';
-    delta.style.fontSize = '11px';
+    delta.style.fontSize = 'calc(11 * var(--px))';
     delta.style.lineHeight = '1.2';
-    delta.style.minHeight = '13px';
+    delta.style.minHeight = 'calc(13 * var(--px))';
     delta.style.userSelect = 'none';
 
     card.appendChild(label);

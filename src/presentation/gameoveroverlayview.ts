@@ -51,14 +51,14 @@ class GameOverOverlayView {
 
     this.title = document.createElement('div');
     this.title.textContent = 'Game Over';
-    this.title.style.fontSize = '24px';
+    this.title.style.fontSize = 'calc(24 * var(--px))';
     this.title.style.fontWeight = '700';
 
     this.metricsGrid = document.createElement('div');
-    this.metricsGrid.style.marginTop = '10px';
+    this.metricsGrid.style.marginTop = 'calc(10 * var(--px))';
     this.metricsGrid.style.display = 'grid';
-    this.metricsGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(110px, 1fr))';
-    this.metricsGrid.style.gap = '8px';
+    this.metricsGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(calc(110 * var(--px)), 1fr))';
+    this.metricsGrid.style.gap = 'calc(8 * var(--px))';
 
     this.scoreValue = this.createMetricCell('Score');
     this.timeValue = this.createMetricCell('Time');
@@ -70,16 +70,16 @@ class GameOverOverlayView {
     this.movesValue = this.createMetricCell('Moves');
 
     this.leaderboardTitle = document.createElement('div');
-    this.leaderboardTitle.style.marginTop = '10px';
-    this.leaderboardTitle.style.fontSize = '14px';
+    this.leaderboardTitle.style.marginTop = 'calc(10 * var(--px))';
+    this.leaderboardTitle.style.fontSize = 'calc(14 * var(--px))';
     this.leaderboardTitle.style.fontWeight = '700';
     this.leaderboardTitle.style.color = '#d5f4ff';
     this.leaderboardTitle.textContent = 'High Scores';
 
     this.leaderboardList = document.createElement('div');
-    this.leaderboardList.style.marginTop = '6px';
+    this.leaderboardList.style.marginTop = 'calc(6 * var(--px))';
     this.leaderboardList.style.display = 'grid';
-    this.leaderboardList.style.gap = '4px';
+    this.leaderboardList.style.gap = 'calc(4 * var(--px))';
 
     this.playAgainButton = document.createElement('button');
     this.playAgainButton.textContent = 'New Game';
@@ -133,22 +133,22 @@ class GameOverOverlayView {
   private createMetricCell2 (labelText: string): { value: HTMLSpanElement, card: HTMLDivElement } {
     const card = document.createElement('div');
     card.style.border = '1px solid #0089b3';
-    card.style.borderRadius = '8px';
+    card.style.borderRadius = 'calc(8 * var(--px))';
     card.style.backgroundColor = 'rgba(0, 0, 0, 0.2)';
-    card.style.padding = '8px';
+    card.style.padding = 'calc(8 * var(--px))';
     card.style.textAlign = 'left';
 
     const label = document.createElement('div');
     label.textContent = labelText;
-    label.style.fontSize = '12px';
+    label.style.fontSize = 'calc(12 * var(--px))';
     label.style.color = '#d5f4ff';
     label.style.lineHeight = '1.1';
 
     const value = document.createElement('span');
     value.textContent = '--';
     value.style.display = 'block';
-    value.style.marginTop = '4px';
-    value.style.fontSize = '18px';
+    value.style.marginTop = 'calc(4 * var(--px))';
+    value.style.fontSize = 'calc(18 * var(--px))';
     value.style.fontWeight = '700';
     value.style.lineHeight = '1.1';
     value.style.whiteSpace = 'nowrap';
@@ -174,11 +174,11 @@ class GameOverOverlayView {
 
     const summary = document.createElement('div');
     summary.style.display = 'grid';
-    summary.style.gap = '4px';
-    summary.style.padding = '6px 8px';
-    summary.style.borderRadius = '6px';
+    summary.style.gap = 'calc(4 * var(--px))';
+    summary.style.padding = 'calc(6 * var(--px)) calc(8 * var(--px))';
+    summary.style.borderRadius = 'calc(6 * var(--px))';
     summary.style.backgroundColor = 'rgba(0, 0, 0, 0.2)';
-    summary.style.fontSize = '13px';
+    summary.style.fontSize = 'calc(13 * var(--px))';
 
     const heading = document.createElement('div');
     heading.textContent = isNewSandboxBest ? 'New personal best' : 'Best sandbox run';
