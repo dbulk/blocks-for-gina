@@ -27,6 +27,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 | Starting, resuming and switching runs | `src/bootstrap/blocks-4-gina.ts` |
 | Screens | `modeselectview.ts`, `sandboxsetupview.ts`, `gameoveroverlayview.ts` in `src/presentation/`, switched by `overlaymanager.ts` |
 | HUD metrics shown in every mode / HUD drawing | `src/presentation/hudpresenter.ts` / `scoredisplay.ts` |
+| Start screen, its backdrop's `Scene`, the pause screen and their styles | the `@dbulk/game-shell` package, used by `modeselectview.ts` and `htmlinterface.ts` |
 | Block drawing and canvas size | `src/rendering/renderer.ts` |
 | Colors, block style and audio preferences | `src/core/userpreferences.ts` |
 | Volumes set by the page around the game (`effects-volume`, `music-volume`) | `attributeChangedCallback` in `src/bootstrap/blocks-4-gina.ts`, `src/audio/audiocontroller.ts` |
@@ -39,7 +40,7 @@ Check every change with `npm run typecheck`, `npm run lint`, `npm test` and `npm
 3. A click selects a cluster and calls the mode's `onPop()`, which calls `GameState.doPop()`. Score changes at once; the blocks leave the board on the next tick, in `updateBlocks()`.
 4. Each tick applies a pending pop, draws if `blocksDirty`, calls the mode's `onTick()`, then checks its `isOver()`. Sliding blocks run in a separate `animate()` loop.
 5. The phase goes `playing`, `ending`, `ended` and never back. On `ended`, `EndOfRunFinalizer` records the score, clears the save and shows the summary.
-6. Going home saves an unfinished run, or records one that is already over, then calls `dispose()`. Removing the element from the page does the same through `disconnectedCallback`, and putting it back builds a new page with the menu. Hiding the page saves or records it too, but without disposing, and pauses the clock until it is visible again.
+6. Going home saves an unfinished run, or records one that is already over, then calls `dispose()`. Removing the element from the page does the same through `disconnectedCallback`, and putting it back builds a new page with the menu. Hiding the page saves or records it too, but without disposing, and pauses the run behind a pause screen until the player resumes it or goes home.
 
 ## Easy to Break
 

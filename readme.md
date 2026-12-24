@@ -15,6 +15,14 @@ Unzip the [latest release](https://github.com/dbulk/blocks-for-gina/releases/lat
 
 It fills the box it's given, so give it a height. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. Saved games, the player's ten best in each mode, their initials and settings are kept in `localStorage`, under keys starting with `b4g`.
 
+### Your name or logo
+
+Set `byline`, `byline-logo` or both, and the start screen shows them under the game's name. With `byline-logo-dark` too, it shows whichever logo suits its background:
+
+```html
+<blocks-4-gina byline="by Us" byline-logo="/logo.svg"></blocks-4-gina>
+```
+
 ### Sound
 
 By itself the game has its own music and sound toggles. Set `music-volume` or `effects-volume`, from 0 to 1, and it uses that and hides the toggle for it. The element's `channels` property lists the sounds it has, `['effects', 'music']` here.

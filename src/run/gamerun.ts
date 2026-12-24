@@ -54,6 +54,7 @@ class GameRun {
   private readonly behavior: ModeBehavior;
   private readonly teardown = new AbortController();
   private phase: RunPhase = 'playing';
+  private paused = false;
   private fadePercent: number = 0;
   private animationLoopRunning: boolean = false;
 
@@ -109,11 +110,7 @@ class GameRun {
     });
     page.addPlayAgainClickListener(goHome, signal);
     watchPageVisibility({
-      onHide: () => {
-        gameState.pauseClock();
-        this.save();
-      },
-      onShow: () => { gameState.resumeClock(); },
+      onHide: () => { this.pause(); },
       signal
     });
     applyAudioPreferences(this.audioController, prefs);
@@ -125,6 +122,7 @@ class GameRun {
     this.teardown.abort();
     this.gameLoopManager.stop();
     this.audioController.pauseMusic();
+    this.page.hidePause();
   }
 
   /** Saves or records the run, then disposes it. */
@@ -142,6 +140,23 @@ class GameRun {
     } else if (this.phase !== 'ended') {
       this.behavior.finishEnding();
       this.finalize();
+    }
+  }
+
+  /** Saves, and holds a run still playing until the player resumes it */
+  private pause (): void {
+    this.gameState.pauseClock();
+    this.save();
+    if (this.phase === 'playing' && !this.paused) {
+      this.paused = true;
+      this.page.showPause({
+        help: this.mode.description,
+        onResume: () => {
+          this.paused = false;
+          this.gameState.resumeClock();
+        },
+        onHome: () => { this.returnToModeSelect(); }
+      });
     }
   }
 
@@ -202,6 +217,9 @@ class GameRun {
   }
 
   private tick (): void {
+    if (this.paused) {
+      return; // or Cascade's follow-up could pop
+    }
     const { gameState, page } = this;
     gameState.updateBlocks();
     if (gameState.animating && !this.animationLoopRunning) {

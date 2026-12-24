@@ -9,7 +9,7 @@ import { precisionState } from '@/core/modes/precision';
 
 type Grid = Array<Array<number | null>>;
 
-const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> = {}, deps: object = {}) => {
+const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> = {}, deps: object = {}, page: object = {}) => {
   let cell = { row: 0, col: 0 };
   let onUndo = (): void => {};
   let onRedo = (): void => {};
@@ -31,7 +31,7 @@ const play = (modeId: string, grid: Grid, overrides: Partial<GameStateSnapshot> 
       setUndoEnabled: (enabled: boolean) => { undoEnabled = enabled; },
       setRedoEnabled: (enabled: boolean) => { redoEnabled = enabled; }
     },
-    page: { setSessionUIState },
+    page: { setSessionUIState, ...page },
     deps: { sessionStorage: { save, clear: () => {} }, ...deps }
   });
   const click = (row: number, col: number, button: number = 0): void => {
@@ -255,8 +255,9 @@ describe('run rules', () => {
     };
     const recorder = () => vi.fn((entry: { score: number, elapsedSeconds: number }) => ({ rank: 1, topEntries: [entry] }));
 
-    it('stops the clock while the page is hidden', () => {
-      const game = play('timed', TWO_PAIRS, { serializedGameDuration: 10000 });
+    it('stops the clock when the page is hidden, until the player resumes', () => {
+      const showPause = vi.fn();
+      const game = play('timed', TWO_PAIRS, { serializedGameDuration: 10000 }, {}, { showPause });
       vi.advanceTimersByTime(5000);
       setVisibility('hidden');
       window.dispatchEvent(new Event('pagehide'));
@@ -264,6 +265,10 @@ describe('run rules', () => {
       expect(game.save.mock.lastCall?.[0].serializedGameDuration).toBe(15000);
       setVisibility('visible');
       window.dispatchEvent(new Event('pageshow'));
+      vi.advanceTimersByTime(3000);
+      expect(game.state.getPlayedDurationSeconds()).toBe(15);
+      expect(showPause).toHaveBeenCalledOnce();
+      showPause.mock.calls[0][0].onResume();
       vi.advanceTimersByTime(2000);
       expect(game.state.getPlayedDurationSeconds()).toBe(17);
       game.frame();

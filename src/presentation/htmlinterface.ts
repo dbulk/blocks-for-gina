@@ -1,3 +1,4 @@
+import { Dialog, ownsKey, type Content } from '@dbulk/game-shell';
 import createStyleElement from '@/styling/gamestyle';
 import UINodes from '@/presentation/uinodes';
 import HudView from '@/presentation/scoredisplay';
@@ -11,6 +12,12 @@ import type { Scores } from '@/persistence/publicscores';
 import type { CanvasSizeConstraints } from '@/rendering/renderer';
 import type { ModeInfo } from '@/core/modes/mode';
 
+interface PauseOptions {
+  readonly help: string
+  readonly onResume: () => void
+  readonly onHome: () => void
+}
+
 class HTMLInterface {
   canvas!: HTMLCanvasElement;
   ui: UINodes;
@@ -22,6 +29,9 @@ class HTMLInterface {
   private readonly modeSelectView: ModeSelectView;
   private readonly sandboxSetupView: SandboxSetupView;
   private readonly host: HTMLElement;
+  private readonly pauseDialog = new Dialog();
+  /** What can't be used while the pause screen is over it */
+  private readonly behindPause: HTMLElement[];
 
   constructor (root: ShadowRoot) {
     this.host = root.host as HTMLElement;
@@ -71,6 +81,8 @@ class HTMLInterface {
     this.playfield.appendChild(this.overlayLayer);
     div.appendChild(this.playfield);
     this.ui.setParent(div);
+    this.behindPause = Array.from(div.children) as HTMLElement[];
+    div.appendChild(this.pauseDialog.element);
     this.setSessionUIState('modeSelect');
   }
 
@@ -90,10 +102,51 @@ class HTMLInterface {
     this.modeSelectView.setResumeVisible(visible);
   }
 
+  /** Whose site it is, under the game's name on the start screen */
+  setByline (byline: Content): void {
+    this.modeSelectView.setByline(byline);
+  }
+
   /** Stops what moves by itself, when the game leaves the page */
   stop (): void {
     this.modeSelectView.stop();
   }
+
+  showPause ({ help, onResume, onHome }: PauseOptions): void {
+    this.setBehindPauseInert(true);
+    this.pauseDialog.show({
+      title: 'Paused',
+      content: [help],
+      action: 'Resume',
+      onClose: () => {
+        this.setBehindPauseInert(false);
+        onResume();
+      },
+      other: { label: 'Home', onClose: onHome }
+    });
+    window.addEventListener('keydown', this.onPauseKey);
+  }
+
+  /** Takes the pause screen away without resuming, if it's there */
+  hidePause (): void {
+    this.setBehindPauseInert(false);
+    this.pauseDialog.element.close();
+  }
+
+  private setBehindPauseInert (inert: boolean): void {
+    for (const element of this.behindPause) {
+      element.inert = inert;
+    }
+    if (!inert) {
+      window.removeEventListener('keydown', this.onPauseKey);
+    }
+  }
+
+  private readonly onPauseKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && ownsKey(event, this.host)) {
+      this.pauseDialog.escape();
+    }
+  };
 
   addPlayAgainClickListener (func: () => void, signal?: AbortSignal): void {
     this.gameOverOverlay.addPlayAgainClickListener(func, signal);

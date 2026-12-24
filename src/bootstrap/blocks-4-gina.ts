@@ -1,3 +1,4 @@
+import { bylineAttributes, hostByline } from '@dbulk/game-shell';
 import HTMLInterface from '@/presentation/htmlinterface';
 import GameRun from '@/run/gamerun';
 import { STANDARD_RUN_SETUP } from '@/core/standardboard';
@@ -19,20 +20,24 @@ const MUSIC_SRC = new URL('../assets/audio/music.mp3', import.meta.url).href;
 const CHANNELS: readonly Channel[] = ['effects', 'music'];
 
 class Blocks4Gina extends HTMLElement {
-  static readonly observedAttributes = CHANNELS.map((channel) => `${channel}-volume`);
+  static readonly observedAttributes = [...CHANNELS.map((channel) => `${channel}-volume`), ...bylineAttributes];
   /** The sounds a page around the game can set the volume of, each with an attribute such as music-volume */
   readonly channels = CHANNELS;
   /** Set by a page that keeps public scores. Without it, there are only the player's own. */
   scores: Scores | undefined = undefined;
 
   private readonly audioController = new AudioController(SOUND_EFFECT_SRC, MUSIC_SRC);
-  private ui: HTMLInterface['ui'] | undefined;
+  private page: HTMLInterface | undefined;
   private activeRun: GameRun | undefined;
   /** Aborted when the game leaves the page, to detach it from everything outside its own box */
   private connection: AbortController | undefined;
 
-  /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it */
+  /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it. One that sets byline or byline-logo says whose site it is. */
   attributeChangedCallback (name: string, _old: string | null, value: string | null): void {
+    if (bylineAttributes.includes(name)) {
+      this.page?.setByline(hostByline(this));
+      return;
+    }
     const volume = value === null ? NaN : Number(value);
     this.audioController.setHostVolume(
       name === 'music-volume' ? 'music' : 'effects',
@@ -42,7 +47,7 @@ class Blocks4Gina extends HTMLElement {
   }
 
   private showAudioToggles (): void {
-    this.ui?.setAudioTogglesHidden(this.audioController.hasHostVolume('music'), this.audioController.hasHostVolume('effects'));
+    this.page?.ui.setAudioTogglesHidden(this.audioController.hasHostVolume('music'), this.audioController.hasHostVolume('effects'));
   }
 
   /** Saves an unfinished run, so a game put back on the page offers to resume it */
@@ -62,7 +67,8 @@ class Blocks4Gina extends HTMLElement {
     const page = new HTMLInterface(shadow);
     const canvas = page.canvas;
     const ui = page.ui;
-    this.ui = ui;
+    this.page = page;
+    page.setByline(hostByline(this));
     signal.addEventListener('abort', () => { page.stop(); });
     this.showAudioToggles();
     page.setAvailableModes(GAME_MODES);

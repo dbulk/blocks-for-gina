@@ -1,9 +1,8 @@
+import { StartScreen, choose, el, type Content } from '@dbulk/game-shell';
 import type { ModeInfo } from '@/core/modes/mode';
 import { loadStored, saveStored } from '@/core/storage';
 import { makeBlocks } from '@/presentation/backdrop';
-import { el } from '@/presentation/dom';
 import { LOGO } from '@/presentation/logo';
-import { StartScreen, choose, type Content } from '@/presentation/start';
 
 type ModeSelectListener = (modeId: string) => void;
 /** Makes the scores to show for a mode */
@@ -66,6 +65,11 @@ class ModeSelectView {
     } else {
       this.start.hide();
     }
+  }
+
+  /** Replaces what's under the game's name */
+  setByline (byline: Content): void {
+    this.start.setByline(byline);
   }
 
   /** Stops what moves, when the game leaves the page */
