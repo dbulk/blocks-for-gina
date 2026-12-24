@@ -55,6 +55,8 @@ const createGameRun = (options: GameRunOptions = {}): { run: GameRun, canvas: HT
     getCanvasSizeConstraints: () => ({ width: 400, height: 300 }),
     resize: noop,
     addPlayAgainClickListener: noop,
+    showPause: noop,
+    hidePause: noop,
     ...options.page
   };
   const prefs = {

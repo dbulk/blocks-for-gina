@@ -1,4 +1,4 @@
-import { startStyles } from '@dbulk/game-shell';
+import { dialogStyles, startStyles } from '@dbulk/game-shell';
 
 const css = `
 /* Fills the box it's given, and measures itself by it */
@@ -484,6 +484,13 @@ const css = `
       border-radius: 18px;
     }
   }
+
+  ${dialogStyles}
+  dialog { box-sizing: border-box; z-index: 10; }
+  dialog p { font-size: 16px; }
+  dialog button { margin: 0; }
+  dialog .primary { background-color: #0089b3; }
+  dialog button:focus-visible { outline: 3px solid #8fdcf5; outline-offset: 2px; }
 
   ${startStyles}
   .start {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- After you switch away, the game waits on a pause screen until you press Resume, so Timed doesn't run on before you're ready
 - For sites: set `byline` or `byline-logo` to put your name or logo on the start screen. It no longer says who made the game, which is under Credits
 
 ## v0.3.0 - 2026-12-22
