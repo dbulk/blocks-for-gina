@@ -212,7 +212,9 @@ class HTMLInterface {
     const bottom = Math.min(this.host.getBoundingClientRect().bottom, viewportHeight);
     const playfieldTop = this.playfield.getBoundingClientRect().top;
     const toolbarHeight = this.ui.getLayoutHeight();
-    const width = this.playfield.parentElement?.clientWidth ?? window.innerWidth;
+    const container = this.playfield.parentElement as HTMLElement;
+    const { paddingLeft, paddingRight } = getComputedStyle(container);
+    const width = container.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0);
     const height = bottom - playfieldTop - toolbarHeight - 8;
 
     return {

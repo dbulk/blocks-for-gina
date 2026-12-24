@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The right edge of the board is no longer cut off when the game is narrow, such as on a phone
+
 ## v0.3.1 - 2026-12-23
 
 - After you switch away, the game waits on a pause screen until you press Resume, so Timed doesn't run on before you're ready

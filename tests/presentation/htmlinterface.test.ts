@@ -14,7 +14,9 @@ describe('HTMLInterface canvas constraints', () => {
     Object.defineProperty(window, 'innerWidth', { value: 900, configurable: true });
     vi.spyOn(page.ui, 'getLayoutHeight').mockReturnValue(64);
     const playfield = (page as unknown as { playfield: HTMLDivElement }).playfield;
-    Object.defineProperty(playfield.parentElement as HTMLDivElement, 'clientWidth', { value: 540, configurable: true });
+    const container = playfield.parentElement as HTMLDivElement;
+    container.style.padding = '8px'; // clientWidth counts it, and the board can't use it
+    Object.defineProperty(container, 'clientWidth', { value: 556, configurable: true });
     vi.spyOn(playfield, 'getBoundingClientRect').mockReturnValue({
       x: 0,
       y: 100,
