@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The right edge of the board is no longer cut off when the game is narrow, such as on a phone
+- Credits links to the music and its license. For sites: the release has a `CREDITS.md` with the same
 
 ## v0.3.1 - 2026-12-23
 
