@@ -23,7 +23,8 @@ class Renderer {
   private readonly prefs: UserPreferences;
   private gameState!: GameState;
   private setup: Readonly<RunSetup> = STANDARD_RUN_SETUP;
-  private blockSize: number = 0;
+  private blockSize: number = 0; // in canvas pixels, of which a dense screen has more to each pixel of the page
+  private density: number = 1;
 
   constructor (canvas: HTMLCanvasElement, userPreferences: UserPreferences) {
     this.canvas = canvas;
@@ -76,15 +77,22 @@ class Renderer {
     const widthNormCols = availableWidth / this.setup.numColumns;
 
     const AR = this.setup.numRows / this.setup.numColumns;
+    let width: number;
+    let height: number;
     if (widthNormCols > heightNormRows) {
       // plenty of width, use height as constraint
-      this.canvas.height = availableHeight;
-      this.canvas.width = this.canvas.height / AR;
+      height = availableHeight;
+      width = Math.floor(height / AR);
     } else {
       // plenty of height, use width as a constraint
-      this.canvas.width = availableWidth;
-      this.canvas.height = this.canvas.width * AR;
+      width = availableWidth;
+      height = Math.floor(width * AR);
     }
+    this.density = window.devicePixelRatio;
+    this.canvas.width = Math.round(width * this.density);
+    this.canvas.height = Math.round(height * this.density);
+    this.canvas.style.width = `${width}px`;
+    this.canvas.style.height = `${height}px`;
     this.blockSize = this.canvas.width / this.setup.numColumns;
     if (this.gameState !== undefined) {
       this.gameState.blocksDirty = true;
@@ -93,8 +101,8 @@ class Renderer {
 
   getGridIndicesFromClientPosition (clientX: number, clientY: number): Coordinate {
     const rect = this.canvas.getBoundingClientRect();
-    const mouseX = clientX - rect.left;
-    const mouseY = clientY - rect.top;
+    const mouseX = (clientX - rect.left) * this.density;
+    const mouseY = (clientY - rect.top) * this.density;
     const col = Math.floor(mouseX / this.blockSize);
     const row = Math.floor(mouseY / this.blockSize);
     return { row, col };
