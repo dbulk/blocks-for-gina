@@ -226,6 +226,18 @@ describe('run lifecycle', () => {
     expect(button('🔊').style.display).toBe('');
   });
 
+  it('shows the byline the page sets, also when put back', () => {
+    const byline = (): string | null | undefined => root.querySelector('.byline')?.textContent;
+    expect(byline()).toBe('');
+    root.host.setAttribute('byline', 'by Us');
+    expect(byline()).toBe('by Us');
+
+    const element = root.host;
+    element.remove();
+    document.body.appendChild(element);
+    expect(byline()).toBe('by Us');
+  });
+
   it('resumes an existing version 2 save with its own setup', () => {
     localStorage.setItem('b4g', JSON.stringify(V2_SANDBOX_SAVE));
     const element = document.createElement('blocks-4-gina');
@@ -257,6 +269,32 @@ describe('run lifecycle', () => {
     button('Resume').click();
     button('Home').click();
     expect(readSave()?.settings.modeId).toBe('classic');
+  });
+
+  it('waits on a pause screen after the page was hidden, for Resume, Escape or Home', () => {
+    const dialog = root.querySelector('dialog') as HTMLDialogElement;
+    const hide = (): void => {
+      window.dispatchEvent(new Event('pagehide'));
+      vi.advanceTimersByTime(500); // until a click is meant for it
+    };
+    start('Classic');
+    hide();
+    expect(dialog.open).toBe(true);
+    expect((canvas().parentElement as HTMLElement).inert).toBe(true);
+    button('Resume').click();
+    expect(dialog.open).toBe(false);
+    expect((canvas().parentElement as HTMLElement).inert).toBe(false);
+
+    hide();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(dialog.open).toBe(false);
+
+    hide();
+    Array.from(dialog.querySelectorAll('button')).find((el) => el.textContent === 'Home')?.click();
+    expect(dialog.open).toBe(false);
+    expect(root.querySelector<HTMLElement>('.start')?.hidden).toBe(false);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(dialog.open).toBe(false);
   });
 
   it('stops following the window when removed from the page', () => {

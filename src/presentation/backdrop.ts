@@ -1,4 +1,4 @@
-import { Scene } from '@/presentation/scene';
+import { Scene } from '@dbulk/game-shell';
 
 const COLORS = ['#007B7F', '#FF6F61', '#4F86F7', '#B6D94C', '#8368F2']; // the first five of the game's own
 const STILL = 9; // seconds in, with the blocks piled up

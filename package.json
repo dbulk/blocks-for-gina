@@ -1,6 +1,6 @@
 {
   "name": "blocks-for-gina",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -27,5 +27,8 @@
     "vite": "^8.4.4",
     "vitest": "^4.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@dbulk/game-shell": "https://github.com/dbulk/game-shell/releases/download/v0.1.1/dbulk-game-shell-0.1.1.tgz"
+  }
 }
