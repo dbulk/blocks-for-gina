@@ -1,3 +1,4 @@
+import type { Content } from '@dbulk/game-shell';
 import createStyleElement from '@/styling/gamestyle';
 import UINodes from '@/presentation/uinodes';
 import HudView from '@/presentation/scoredisplay';
@@ -88,6 +89,11 @@ class HTMLInterface {
 
   setResumeVisible (visible: boolean): void {
     this.modeSelectView.setResumeVisible(visible);
+  }
+
+  /** Whose site it is, under the game's name on the start screen */
+  setByline (byline: Content): void {
+    this.modeSelectView.setByline(byline);
   }
 
   /** Stops what moves by itself, when the game leaves the page */

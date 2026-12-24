@@ -226,6 +226,18 @@ describe('run lifecycle', () => {
     expect(button('🔊').style.display).toBe('');
   });
 
+  it('shows the byline the page sets, also when put back', () => {
+    const byline = (): string | null | undefined => root.querySelector('.byline')?.textContent;
+    expect(byline()).toBe('');
+    root.host.setAttribute('byline', 'by Us');
+    expect(byline()).toBe('by Us');
+
+    const element = root.host;
+    element.remove();
+    document.body.appendChild(element);
+    expect(byline()).toBe('by Us');
+  });
+
   it('resumes an existing version 2 save with its own setup', () => {
     localStorage.setItem('b4g', JSON.stringify(V2_SANDBOX_SAVE));
     const element = document.createElement('blocks-4-gina');
