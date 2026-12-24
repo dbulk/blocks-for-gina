@@ -116,7 +116,8 @@ class ModeSelectView {
       el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'), '\nReleased under the ',
         link('MIT license', 'https://github.com/dbulk/blocks-for-gina/blob/main/LICENSE'), '\n',
         link('github.com/dbulk/blocks-for-gina', 'https://github.com/dbulk/blocks-for-gina')),
-      el('p', {}, 'Music: Permafrost by ', link('Scott Buckley', 'https://www.scottbuckley.com.au'), ', released under CC-BY 4.0'),
+      el('p', {}, 'Music: ', link('Permafrost', 'https://www.scottbuckley.com.au/library/permafrost/'), ' by ', link('Scott Buckley', 'https://www.scottbuckley.com.au'),
+        ', released under ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')),
       el('p', {}, 'Inspired by ', link('Gina Mason', 'https://ginamason.net')),
       'Logo lettering from Rubik Mono One by Hubert and Fischer'
     ];
