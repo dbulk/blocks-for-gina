@@ -30,6 +30,7 @@ class ModeSelectView {
       logo: LOGO,
       backdrop: makeBlocks(),
       choices: this.choices,
+      best: 'sideways',
       onPlay: () => {
         saveStored(MODE_KEY, this.selectedModeId);
         this.listener?.(this.selectedModeId);
