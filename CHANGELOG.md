@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 - 2026-12-24
 
 - The board fills a big screen, in the middle, with larger buttons and text, and it's sharper on dense screens
 - The right edge of the board is no longer cut off when the game is narrow, such as on a phone
