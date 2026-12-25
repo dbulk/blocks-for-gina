@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- On a phone held sideways, the board is much bigger, with the score and buttons beside it
+- For sites: the game fires `startopen` and `startclose` as its start screen opens and closes, so your page can make room for the play
+
 ## v0.4.0 - 2026-12-24
 
 - The board fills a big screen, in the middle, with larger buttons and text, and it's sharper on dense screens
