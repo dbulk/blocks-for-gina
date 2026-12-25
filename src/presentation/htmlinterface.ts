@@ -18,6 +18,8 @@ interface PauseOptions {
   readonly onHome: () => void
 }
 
+const SHORT = 500; // pixels, at most, for a box that has the controls beside the board
+const BESIDE = 142; // that they take there
 const BORDERS = 4; // pixels, of the canvas's two sides together
 
 class HTMLInterface {
@@ -212,8 +214,11 @@ class HTMLInterface {
   getCanvasSizeConstraints (): CanvasSizeConstraints {
     const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
     const bottom = Math.min(this.host.getBoundingClientRect().bottom, viewportHeight);
-    const toolbarHeight = this.ui.getLayoutHeight();
     const container = this.playfield.parentElement as HTMLElement;
+    if (this.host.clientHeight <= SHORT && this.host.clientWidth > this.host.clientHeight) { // the controls are beside it, as in the styles
+      return { width: container.clientWidth - 12 - BESIDE, height: this.host.clientHeight - 12 - BORDERS };
+    }
+    const toolbarHeight = this.ui.getLayoutHeight();
     // Where it would be at the top of the box, as it's in the middle when there's height to spare
     const playfieldTop = this.host.getBoundingClientRect().top + this.playfield.getBoundingClientRect().top - container.getBoundingClientRect().top;
     const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(container);

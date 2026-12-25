@@ -16,6 +16,21 @@ const css = `
   background: #333;
 }
 .box { display: flex; justify-content: center; align-items: start; height: 100%; }
+/* On a phone held sideways, the board gets the whole height, with everything else beside it. HTMLInterface knows of this. */
+@container (orientation: landscape) and (max-height: 500px) {
+  .blocks4Gina.blocks4Gina { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 132px; gap: 6px 10px; height: 100%; padding: 6px; }
+  .blocks4Gina > div:not(.hud, .ui-toolbar) { grid-area: 1 / 1 / 3 / 2; align-self: center; }
+  .blocks4Gina > .hud { grid-area: 1 / 2; grid-template-columns: 1fr 1fr !important; width: 100%; gap: 4px !important; margin: 0 !important; }
+  .hud > div { min-width: 0; padding: 3px 4px !important; gap: 0 !important; }
+  .blocks4Gina .hud span { overflow: hidden; }
+  .hud > div > span:nth-child(2) { font-size: 16px !important; }
+  .hud > div:first-child > span:nth-child(2) { font-size: 10px !important; line-height: 18px; } /* the longest mode's name fits */
+  .blocks4Gina > .ui-toolbar { grid-area: 2 / 2; width: 100%; padding: 0; }
+  .blocks4Gina > .ui-toolbar button { width: 62px; min-height: 36px; margin: 0 4px 4px 0; padding: 0; }
+  .blocks4Gina > .ui-toolbar button:first-child { width: 128px; }
+  .blocks4Gina > .ui-toolbar .toolbar-inline-select { width: 128px; min-width: 0; height: 34px; margin: 0 0 4px; padding: 0 8px; }
+  .blocks4Gina > .ui-toolbar .toolbar-inline-colors { width: 128px; height: auto; min-height: 34px; flex-wrap: wrap; }
+}
 /* With height to spare, it's in the middle */
 @container (min-width: 1000px) {
   .box { align-items: safe center; }
