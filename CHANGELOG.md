@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 - 2026-12-24
+
+- The board fills a big screen, in the middle, with larger buttons and text, and it's sharper on dense screens
+- The right edge of the board is no longer cut off when the game is narrow, such as on a phone
+- Credits links to the music and its license. For sites: the release has a `CREDITS.md` with the same
+
 ## v0.3.1 - 2026-12-23
 
 - After you switch away, the game waits on a pause screen until you press Resume, so Timed doesn't run on before you're ready

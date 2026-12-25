@@ -6,17 +6,24 @@ const css = `
   display: block;
   position: relative;
   height: 100%;
-  min-height: 240px;
+  min-height: calc(240 * var(--px));
   overflow: auto;
   container-type: size;
+  /* What sizes are counted in, as in game-shell: a pixel, or more in a large box */
+  --px: max(1px, min(100cqw / 1000, 100cqh / 800));
   /* The menus' backdrops are fixed, and this keeps them to the game's box, not the whole page */
   contain: paint;
   background: #333;
 }
-.blocks4Gina { 
+.box { display: flex; justify-content: center; align-items: start; height: 100%; }
+/* With height to spare, it's in the middle */
+@container (min-width: 1000px) {
+  .box { align-items: safe center; }
+}
+.blocks4Gina {
   box-sizing: border-box;
-  width: min(100%, 960px);
-  padding: 8px;
+  width: 100%;
+  padding: calc(8 * var(--px));
   font-family: Helvetica, Arial, Sans-Serif;
   canvas {
     border: 1px solid;
@@ -25,24 +32,24 @@ const css = `
     background-color: #555;
     border: none;
     color: #fff;
-    padding: 15px 18px;
+    padding: calc(15 * var(--px)) calc(18 * var(--px));
     text-align: center;
     display: inline-block;
-    font-size: 16px;
+    font-size: calc(16 * var(--px));
     margin: 2px 2px;
     cursor: pointer;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    line-height: 16px;
+    border-radius: calc(8 * var(--px));
+    box-shadow: 0 calc(4 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, 0.3);
+    line-height: calc(16 * var(--px));
   }
   button:hover {
     background-color: #777;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 calc(6 * var(--px)) calc(12 * var(--px)) rgba(0, 0, 0, 0.3);
   }
     
   button:active {
     background-color: #444;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px calc(4 * var(--px)) rgba(0, 0, 0, 0.3);
   }
   
   button:disabled,
@@ -54,40 +61,45 @@ const css = `
 
   button.toggle:hover {
     background-color: #777;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 calc(6 * var(--px)) calc(12 * var(--px)) rgba(0, 0, 0, 0.3);
   }
 
   button.toggle:active {
     background-color: #444;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px calc(4 * var(--px)) rgba(0, 0, 0, 0.3);
   }
 
   button.toggle.active {
     background-color: #0089b3;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 calc(4 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, 0.3);
+  }
+
+  .hud, .ui-toolbar {
+    max-width: max(var(--board, 0px), calc(640 * var(--px)));
+    margin: 0 auto;
   }
 
   .ui-toolbar {
     display: flex;
-    padding-top: 8px;
+    padding-top: calc(8 * var(--px));
     flex-wrap: wrap;
     flex-shrink: 1;
-    gap: 4px;
+    gap: calc(4 * var(--px));
     align-items: center;
   }
 
   .toolbar-inline-select {
-    height: 46px;
-    min-width: 140px;
-    padding: 10px 12px;
-    margin: 4px 2px;
+    height: calc(46 * var(--px));
+    min-width: calc(140 * var(--px));
+    padding: calc(10 * var(--px)) calc(12 * var(--px));
+    margin: calc(4 * var(--px)) 2px;
     background-color: #555;
     border: none;
-    border-radius: 8px;
+    border-radius: calc(8 * var(--px));
     color: #fff;
-    font-size: 14px;
+    font-size: calc(14 * var(--px));
     box-sizing: border-box;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 3px calc(6 * var(--px)) rgba(0, 0, 0, 0.28);
   }
 
   .toolbar-inline-select:focus {
@@ -97,7 +109,7 @@ const css = `
 
   .toolbar-inline-select:hover {
     background-color: #777;
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 calc(5 * var(--px)) calc(10 * var(--px)) rgba(0, 0, 0, 0.3);
   }
 
   .toolbar-inline-colors {
@@ -105,12 +117,12 @@ const css = `
     align-items: center;
     flex-wrap: nowrap;
     gap: 3px;
-    height: 46px;
-    padding: 3px 6px;
+    height: calc(46 * var(--px));
+    padding: 3px calc(6 * var(--px));
     border: 1px solid rgba(0, 137, 179, 0.55);
-    border-radius: 10px;
+    border-radius: calc(10 * var(--px));
     background-color: #555;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    box-shadow: 0 3px calc(6 * var(--px)) rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     box-sizing: border-box;
     flex: 0 0 auto;
     width: fit-content;
@@ -118,14 +130,14 @@ const css = `
   }
 
   .toolbar-inline-colors:focus-within {
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    box-shadow: 0 calc(5 * var(--px)) calc(10 * var(--px)) rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   .toolbar-inline-colors input[type="color"] {
     background-color: rgba(0, 0, 0, 0.35);
-    height: 20px;
-    width: 20px;
-    border-radius: 20px;
+    height: calc(20 * var(--px));
+    width: calc(20 * var(--px));
+    border-radius: calc(20 * var(--px));
     box-sizing: border-box;
     padding: 0;
     margin: 0;
@@ -133,14 +145,14 @@ const css = `
 
   span {
     color: #fff;
-    font-size: 22px;
+    font-size: calc(22 * var(--px));
     user-select: none;
   }
 
   p {
     color: #fff;
-    margin: 2px 10px;
-    font-size: 14px;
+    margin: 2px calc(10 * var(--px));
+    font-size: calc(14 * var(--px));
   }
   a {
     color: #dff;
@@ -150,13 +162,13 @@ const css = `
     background-color: #555;
     border: none;
     color: #fff;
-    padding: 10px 0px;
+    padding: calc(10 * var(--px)) 0px;
     text-align: center;
     display: inline-block;
-    font-size: 16px;
-    margin: 4px 2px;
-    border-radius: 8px;
-    line-height: 16px;
+    font-size: calc(16 * var(--px));
+    margin: calc(4 * var(--px)) 2px;
+    border-radius: calc(8 * var(--px));
+    line-height: calc(16 * var(--px));
   }
   input[type=number]:hover {
     background-color: #777;
@@ -168,15 +180,15 @@ const css = `
 
   label {
     color: #fff;
-    font-size: 16px;
-    padding: 15px 2px 15px 18px;
+    font-size: calc(16 * var(--px));
+    padding: calc(15 * var(--px)) 2px calc(15 * var(--px)) calc(18 * var(--px));
   }
 
   input[type="color"] {
     background-color: #777;
-    height: 24px;
-    width: 24px;
-    border-radius: 24px;
+    height: calc(24 * var(--px));
+    width: calc(24 * var(--px));
+    border-radius: calc(24 * var(--px));
     border: 1px solid #0089b3;
     box-sizing: content-box;
     margin: 0px 1px;
@@ -188,7 +200,7 @@ const css = `
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 10px;
+    padding: calc(10 * var(--px));
     box-sizing: border-box;
     background-color: rgba(0, 0, 0, 0.2);
     overflow: auto;
@@ -197,13 +209,13 @@ const css = `
 
   .mode-select-panel {
     position: relative;
-    width: min(100%, 900px);
+    width: min(100%, calc(900 * var(--px)));
     display: flex;
     flex-direction: column;
-    gap: clamp(12px, 2.8cqw, 18px);
-    padding: 14px;
+    gap: clamp(calc(12 * var(--px)), 2.8cqw, calc(18 * var(--px)));
+    padding: calc(14 * var(--px));
     border: 2px solid #0089b3;
-    border-radius: 12px;
+    border-radius: calc(12 * var(--px));
     background-color: rgba(0, 0, 0, 0.35);
     box-sizing: border-box;
     margin: auto;
@@ -212,8 +224,8 @@ const css = `
   button.mode-play-btn {
     display: block;
     margin: 0 auto;
-    padding: 14px 48px;
-    font-size: clamp(15px, 2cqw, 18px);
+    padding: calc(14 * var(--px)) calc(48 * var(--px));
+    font-size: clamp(calc(15 * var(--px)), 2cqw, calc(18 * var(--px)));
     font-weight: 700;
     letter-spacing: 0.06em;
     background-color: #0089b3;
@@ -228,39 +240,39 @@ const css = `
   }
 
   .sandbox-setup-title {
-    margin: 0 0 4px;
+    margin: 0 0 calc(4 * var(--px));
     text-align: center;
     color: #d5f4ff;
-    font-size: clamp(22px, 3.5cqw, 32px);
+    font-size: clamp(calc(22 * var(--px)), 3.5cqw, calc(32 * var(--px)));
   }
 
   .sandbox-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px 20px;
-    margin: 12px 0;
+    gap: calc(14 * var(--px)) calc(20 * var(--px));
+    margin: calc(12 * var(--px)) 0;
   }
 
   .sandbox-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: calc(4 * var(--px));
   }
 
   .sandbox-field label {
-    font-size: 13px;
+    font-size: calc(13 * var(--px));
     color: #aaa;
     letter-spacing: 0.04em;
   }
 
   .sandbox-number {
     width: 100%;
-    padding: 6px 10px;
+    padding: calc(6 * var(--px)) calc(10 * var(--px));
     background: #1a1a2e;
     border: 1px solid #444;
-    border-radius: 6px;
+    border-radius: calc(6 * var(--px));
     color: #e0e0e0;
-    font-size: 15px;
+    font-size: calc(15 * var(--px));
     box-sizing: border-box;
   }
 
@@ -276,20 +288,20 @@ const css = `
   }
 
   .sandbox-cluster-value {
-    font-size: 13px;
+    font-size: calc(13 * var(--px));
     color: #8df;
-    margin-left: 4px;
+    margin-left: calc(4 * var(--px));
   }
 
   button.sandbox-back-btn {
     display: block;
-    margin: 8px auto 0;
-    padding: 8px 28px;
-    font-size: 14px;
+    margin: calc(8 * var(--px)) auto 0;
+    padding: calc(8 * var(--px)) calc(28 * var(--px));
+    font-size: calc(14 * var(--px));
     background-color: transparent;
     border: 2px solid #555;
     color: #bbb;
-    border-radius: 6px;
+    border-radius: calc(6 * var(--px));
     cursor: pointer;
   }
 
@@ -304,19 +316,19 @@ const css = `
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 10px;
+    padding: calc(10 * var(--px));
     box-sizing: border-box;
     overflow: auto;
     z-index: 10;
   }
 
   .game-over-panel {
-    width: min(100%, 420px);
+    width: min(100%, calc(420 * var(--px)));
     margin: auto;
-    padding: 10px 12px;
+    padding: calc(10 * var(--px)) calc(12 * var(--px));
     box-sizing: border-box;
     border: 2px solid #0089b3;
-    border-radius: 8px;
+    border-radius: calc(8 * var(--px));
     color: #fff;
     text-align: center;
     user-select: none;
@@ -324,36 +336,36 @@ const css = `
   }
 
   .high-scores {
-    font-size: 13px;
+    font-size: calc(13 * var(--px));
   }
 
   .high-scores .high-scores-note {
-    margin: 0 0 6px;
+    margin: 0 0 calc(6 * var(--px));
   }
 
   .high-scores form {
     display: flex;
     justify-content: center;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: calc(8 * var(--px));
+    margin-bottom: calc(8 * var(--px));
   }
 
   .high-scores input {
     width: 6ch;
-    padding: 6px 8px;
+    padding: calc(6 * var(--px)) calc(8 * var(--px));
     background: #1a1a2e;
     border: 1px solid #0089b3;
-    border-radius: 6px;
+    border-radius: calc(6 * var(--px));
     color: #fff;
-    font: 700 20px monospace;
+    font: 700 calc(20 * var(--px)) monospace;
     letter-spacing: 0.3ch;
     text-align: center;
     text-transform: uppercase;
   }
 
   .high-scores button {
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: calc(6 * var(--px)) calc(12 * var(--px));
+    font-size: calc(13 * var(--px));
   }
 
   .high-scores button.high-scores-enter,
@@ -368,8 +380,8 @@ const css = `
   .high-scores-tabs {
     display: flex;
     justify-content: center;
-    gap: 4px;
-    margin-bottom: 6px;
+    gap: calc(4 * var(--px));
+    margin-bottom: calc(6 * var(--px));
   }
 
   .high-scores [hidden] {
@@ -378,7 +390,7 @@ const css = `
 
   .high-scores ol {
     display: grid;
-    gap: 4px;
+    gap: calc(4 * var(--px));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -389,9 +401,9 @@ const css = `
   .high-scores li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 3px 6px;
-    border-radius: 6px;
+    gap: calc(10 * var(--px));
+    padding: 3px calc(6 * var(--px));
+    border-radius: calc(6 * var(--px));
     background-color: rgba(0, 0, 0, 0.2);
     counter-increment: place;
   }
@@ -406,7 +418,7 @@ const css = `
   .high-scores li span {
     flex: 1;
     text-align: left;
-    font-size: 13px;
+    font-size: calc(13 * var(--px));
   }
 
   .high-scores li small {
@@ -428,16 +440,16 @@ const css = `
 
   .game-over-action-row {
     display: flex;
-    gap: 10px;
+    gap: calc(10 * var(--px));
     justify-content: center;
-    margin-top: 10px;
+    margin-top: calc(10 * var(--px));
   }
 
   button.game-over-action-primary {
     flex: 1;
-    max-width: 160px;
-    padding: 10px 0;
-    font-size: 15px;
+    max-width: calc(160 * var(--px));
+    padding: calc(10 * var(--px)) 0;
+    font-size: calc(15 * var(--px));
     font-weight: 700;
     background-color: #0089b3;
   }
@@ -448,46 +460,46 @@ const css = `
 
   @container (max-width: 640px) {
     .blocks4Gina {
-      padding: 8px;
+      padding: calc(8 * var(--px));
     }
 
     button {
-      padding: 12px 16px;
-      font-size: 14px;
-      line-height: 14px;
+      padding: calc(12 * var(--px)) calc(16 * var(--px));
+      font-size: calc(14 * var(--px));
+      line-height: calc(14 * var(--px));
     }
 
     .ui-toolbar {
-      padding-top: 6px;
-      gap: 6px;
+      padding-top: calc(6 * var(--px));
+      gap: calc(6 * var(--px));
     }
 
     .toolbar-inline-select {
-      height: 38px;
+      height: calc(38 * var(--px));
       min-width: 0;
-      padding: 8px 10px;
+      padding: calc(8 * var(--px)) calc(10 * var(--px));
       margin: 0;
-      font-size: 13px;
+      font-size: calc(13 * var(--px));
     }
 
     .toolbar-inline-colors {
-      height: 38px;
-      gap: 4px;
-      padding: 3px 5px;
+      height: calc(38 * var(--px));
+      gap: calc(4 * var(--px));
+      padding: 3px calc(5 * var(--px));
       width: fit-content;
       max-width: max-content;
     }
 
     .toolbar-inline-colors input[type="color"] {
-      height: 18px;
-      width: 18px;
-      border-radius: 18px;
+      height: calc(18 * var(--px));
+      width: calc(18 * var(--px));
+      border-radius: calc(18 * var(--px));
     }
   }
 
   ${dialogStyles}
   dialog { box-sizing: border-box; z-index: 10; }
-  dialog p { font-size: 16px; }
+  dialog p { font-size: calc(16 * var(--px)); }
   dialog button { margin: 0; }
   dialog .primary { background-color: #0089b3; }
   dialog button:focus-visible { outline: 3px solid #8fdcf5; outline-offset: 2px; }
@@ -511,18 +523,18 @@ const css = `
   .start h1 { margin: 0; color: #fff; }
   .start h1 svg { width: min(72cqw, 84cqh); }
   .start h2 { margin-top: auto; }
-  .sub .high-scores { width: min(288px, 100%); }
-  .sub .mode { width: 100%; margin-bottom: 6px; text-align: left; }
+  .sub .high-scores { width: min(calc(288 * var(--px)), 100%); }
+  .sub .mode { width: 100%; margin-bottom: calc(6 * var(--px)); text-align: left; }
   /* Eight modes, in two rows, or one where there's no height for two */
-  .under .choices { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+  .under .choices { display: grid; grid-template-columns: repeat(4, auto); gap: calc(6 * var(--px)); }
   .under .choices .choices { display: contents; }
-  .under .choices button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .under .choices button { min-height: calc(40 * var(--px)); padding: 0 calc(12 * var(--px)); font-size: calc(14 * var(--px)); }
   @container (max-width: 420px) {
-    .under .choices button { padding: 0 6px; font-size: 13px; }
+    .under .choices button { padding: 0 calc(6 * var(--px)); font-size: calc(13 * var(--px)); }
   }
   @container (max-height: 400px) and (min-width: 600px) {
-    .under .choices { grid-template-columns: repeat(8, auto); gap: 4px; }
-    .under .choices button { min-height: 36px; padding: 0 7px; font-size: 13px; }
+    .under .choices { grid-template-columns: repeat(8, auto); gap: calc(4 * var(--px)); }
+    .under .choices button { min-height: calc(36 * var(--px)); padding: 0 calc(7 * var(--px)); font-size: calc(13 * var(--px)); }
   }
 }
 `;

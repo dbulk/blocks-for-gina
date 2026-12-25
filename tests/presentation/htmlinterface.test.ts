@@ -14,7 +14,9 @@ describe('HTMLInterface canvas constraints', () => {
     Object.defineProperty(window, 'innerWidth', { value: 900, configurable: true });
     vi.spyOn(page.ui, 'getLayoutHeight').mockReturnValue(64);
     const playfield = (page as unknown as { playfield: HTMLDivElement }).playfield;
-    Object.defineProperty(playfield.parentElement as HTMLDivElement, 'clientWidth', { value: 540, configurable: true });
+    const container = playfield.parentElement as HTMLDivElement;
+    container.style.padding = '8px'; // clientWidth counts it, and the board can't use it
+    Object.defineProperty(container, 'clientWidth', { value: 556, configurable: true });
     vi.spyOn(playfield, 'getBoundingClientRect').mockReturnValue({
       x: 0,
       y: 100,
@@ -27,12 +29,12 @@ describe('HTMLInterface canvas constraints', () => {
       toJSON: () => ({})
     });
 
-    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ bottom: 900 } as DOMRect);
-    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 528 });
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 900 } as DOMRect);
+    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 524 });
 
     // A box that ends above the bottom of the window
-    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ bottom: 600 } as DOMRect);
-    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 428 });
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 600 } as DOMRect);
+    expect(page.getCanvasSizeConstraints()).toEqual({ width: 540, height: 424 });
 
     document.body.removeChild(host);
   });

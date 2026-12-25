@@ -71,4 +71,6 @@ document.querySelector('blocks-4-gina').scores = {
 
 ## License
 
-[MIT](LICENSE), except the music: Permafrost by [Scott Buckley](https://www.scottbuckley.com.au), CC-BY 4.0. The logo's lettering is from Rubik Mono One by Hubert and Fischer, under the SIL Open Font License.
+[MIT](LICENSE), except the music, which isn't ours: [Permafrost](https://www.scottbuckley.com.au/library/permafrost/) by [Scott Buckley](https://www.scottbuckley.com.au), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you use the game with its music, keep that credit. It's also in [CREDITS.md](CREDITS.md), which comes with the release.
+
+The logo's lettering is from Rubik Mono One by Hubert and Fischer, under the SIL Open Font License.
