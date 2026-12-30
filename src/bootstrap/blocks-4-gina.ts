@@ -32,7 +32,7 @@ class Blocks4Gina extends HTMLElement {
   /** Aborted when the game leaves the page, to detach it from everything outside its own box */
   private connection: AbortController | undefined;
 
-  /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it. One that sets byline or byline-logo says whose site it is. */
+  /** A page that sets effects-volume or music-volume, from 0 to 1, takes over from the game's own toggle for it. One that sets byline says whose site it is. */
   attributeChangedCallback (name: string, _old: string | null, value: string | null): void {
     if (bylineAttributes.includes(name)) {
       this.page?.setByline(hostByline(this));
