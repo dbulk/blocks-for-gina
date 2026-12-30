@@ -1,4 +1,4 @@
-import { StartScreen, choose, el, type Content } from '@dbulk/game-shell';
+import { StartScreen, choose, el, hostLogo, link, type Content } from '@dbulk/game-shell';
 import type { ModeInfo } from '@/core/modes/mode';
 import { loadStored, saveStored } from '@/core/storage';
 import { makeBlocks } from '@/presentation/backdrop';
@@ -10,7 +10,7 @@ type HighScoresSource = (modeId: string) => HTMLElement;
 
 const MODE_KEY = 'b4g_mode_v1';
 
-const link = (text: string, href: string): HTMLAnchorElement => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+const REPO = 'https://github.com/dbulk/blocks-for-gina';
 
 /** The start screen, where a mode is chosen */
 class ModeSelectView {
@@ -113,14 +113,15 @@ class ModeSelectView {
   }
 
   private credits (): Content {
+    const page = this.container.getRootNode();
     return [
-      el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'), '\nReleased under the ',
-        link('MIT license', 'https://github.com/dbulk/blocks-for-gina/blob/main/LICENSE'), '\n',
-        link('github.com/dbulk/blocks-for-gina', 'https://github.com/dbulk/blocks-for-gina')),
+      ...page instanceof ShadowRoot ? hostLogo(page.host as HTMLElement) : [],
+      el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'),
+        '\nCode on ', link('GitHub', REPO), ', under the ', link('MIT license', `${REPO}/blob/main/LICENSE`),
+        '\nLogo lettering from ', link('Rubik Mono One', 'https://fonts.google.com/specimen/Rubik+Mono+One'), ' by Hubert and Fischer'),
       el('p', {}, 'Music: ', link('Permafrost', 'https://www.scottbuckley.com.au/library/permafrost/'), ' by ', link('Scott Buckley', 'https://www.scottbuckley.com.au'),
         ', released under ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')),
-      el('p', {}, 'Inspired by ', link('Gina Mason', 'https://ginamason.net')),
-      'Logo lettering from Rubik Mono One by Hubert and Fischer'
+      el('p', {}, 'Inspired by ', link('Gina Mason', 'https://ginamason.net'))
     ];
   }
 }
